@@ -1,0 +1,46 @@
+{
+  "name": "Team Aguilar",
+  "short_name": "Team Aguilar",
+  "description": "Nutrición y entrenamiento: reservas, plan de alimentación, contador de macros, rutina, progreso y chat con tu coach.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060504",
+  "theme_color": "#060504",
+  "lang": "es",
+  "categories": [
+    "health",
+    "fitness",
+    "food"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Contar macros",
+      "url": "./index.html#/app/macros"
+    },
+    {
+      "name": "Reservar",
+      "url": "./index.html#/reserva"
+    },
+    {
+      "name": "Team",
+      "url": "./index.html#/team"
+    }
+  ]
+}
