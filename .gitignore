@@ -1,0 +1,19 @@
+# Dependencias
+node_modules/
+**/node_modules/
+# Registros de Firebase / emuladores
+*.log
+.firebase/
+# Configuración local de herramientas
+.claude/
+.vscode/
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+# Variables y llaves (por si algún día se agregan)
+.env
+.env.*
+*.p12
+*.pem
+service-account*.json

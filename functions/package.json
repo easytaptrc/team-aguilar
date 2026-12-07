@@ -1,0 +1,14 @@
+{
+  "name": "teamaguilar-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.1.0",
+    "firebase-functions": "^5.1.1",
+    "google-auth-library": "^9.15.1",
+    "passkit-generator": "^3.6.1"
+  }
+}
