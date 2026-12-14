@@ -60,7 +60,9 @@ export {
 export const adminEmail = () => `${ADMIN_USER}@${AUTH_DOMAIN}`;
 export const memberEmail = (id, v) => `${String(id).toLowerCase()}-${v}@${AUTH_DOMAIN}`;
 export const memberIdFromEmail = (email) => (email || "").split("@")[0].split("-")[0].toUpperCase();
-export const isAdminUser = (user) => !!user && user.email === adminEmail();
+// Equipo (admin, coach o asistente) = cualquier sesión que no sea de socio. El rol exacto se lee en js/roles.js
+export const isMemberUser = (user) => !!user && /^ta\d+-\d+@/i.test(user.email || "");
+export const isAdminUser = (user) => !!user && !isMemberUser(user);
 
 // Push (FCM) — requiere VAPID_KEY; si falla, la app sigue funcionando con notificaciones internas.
 // App nativa (Capacitor): token de FCM con el plugin @capacitor-firebase/messaging

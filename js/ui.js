@@ -19,21 +19,14 @@ export const DEFAULT_CONFIG = {
   cover: "",
   links: { instagram: "", tiktok: "", youtube: "", facebook: "" },
   colors: { bg: "#000000", surface: "#0c0d0f", accent: "#e8e8e8", text: "#f4f4f4" },
-  classes: [
-    { name: "Consulta nutricional", capacity: 1 },
-    { name: "Seguimiento y medición", capacity: 2 },
-    { name: "Consulta online", capacity: 1 },
-    { name: "Entrenamiento personal", capacity: 1 },
-  ],
-  hours: ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "16:00", "17:00", "18:00", "19:00", "20:00"],
-  closedDays: [0],
-  plans: [
+  // Servicios de coaching online: nombre, precio y días de vigencia
+  services: [
     { name: "Plan nutricional (mes)", price: 900, days: 30 },
     { name: "Nutrición + entrenamiento (mes)", price: 1800, days: 30 },
-    { name: "Consulta única", price: 500, days: 7 },
-    { name: "Seguimiento quincenal", price: 450, days: 15 },
+    { name: "Nutrición + entrenamiento (3 meses)", price: 4800, days: 90 },
   ],
-  autoBlockDefault: 0,
+  // Criterios de los pendientes automáticos (ver js/coaching.js)
+  automation: { checkEveryDays: 7, checkGraceDays: 2, reviewWithinDays: 2, programUpdateDays: 28, renewNoticeDays: 5, riskNoCheckDays: 14, riskInactiveDays: 10 },
 };
 
 export let CONFIG = structuredClone(DEFAULT_CONFIG);
@@ -47,14 +40,14 @@ export async function loadConfig() {
   try {
     const snap = await getDoc(doc(db, "config", "app"));
     if (snap.exists()) CONFIG = deepMerge(structuredClone(DEFAULT_CONFIG), snap.data());
-    // Configuraciones guardadas antes de las asesorías (Spinning, Box…) pasan a los nuevos servicios.
-    // Al guardar la configuración se marca servicesVersion: 2 y desde ahí se respeta lo que elija el coach.
-    if (!CONFIG.classes?.length || (CONFIG.servicesVersion || 1) < 2) CONFIG.classes = structuredClone(DEFAULT_CONFIG.classes);
+    // Configuraciones anteriores guardaban los servicios como "plans": se usan si no hay "services"
+    if (snap.exists() && !snap.data().services?.length && snap.data().plans?.length) CONFIG.services = structuredClone(snap.data().plans);
   } catch (e) { console.warn("Config por defecto:", e.code || e); }
+  CONFIG.plans = CONFIG.services;
   applyTheme();
   return CONFIG;
 }
-export function setConfig(c) { CONFIG = deepMerge(structuredClone(DEFAULT_CONFIG), c); applyTheme(); }
+export function setConfig(c) { CONFIG = deepMerge(structuredClone(DEFAULT_CONFIG), c); CONFIG.plans = CONFIG.services; applyTheme(); }
 
 function deepMerge(a, b) {
   for (const k in b) {
@@ -147,12 +140,9 @@ export function waLink(phone, text) {
 
 /* ---------- Estado de socios (bloqueo automático por inactividad) ---------- */
 export function effectiveStatus(m) {
+  // Coaching online: ya no hay bloqueo automático por no asistir (era de gimnasio). Manda el estado de la cuenta.
   if (!m) return "inactivo";
-  if (m.status !== "activo") return m.status;
-  const days = Number(m.autoBlockDays || 0);
-  const ref = m.lastVisit || m.createdAt;
-  if (days > 0 && ref && daysSince(ref) > days) return "bloqueado";
-  return "activo";
+  return m.status || "activo";
 }
 export const statusChip = (s) => `<span class="chip chip-${s}">${{ activo: "Activo", inactivo: "Inactivo", bloqueado: "Bloqueado", pendiente: "Pendiente", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada", vencido: "Vencido" }[s] || esc(s)}</span>`;
 

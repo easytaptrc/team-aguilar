@@ -1,4 +1,4 @@
-// 4. PANEL DEL ADMIN / COACH
+// 4. PANEL DEL EQUIPO (director / coach / asistente) — coaching online. Ver docs/DISENO-v2.md
 import {
   auth, db, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit,
   onSnapshot, serverTimestamp, Timestamp, runTransaction, writeBatch, increment, signInWithEmailAndPassword, signOut,
@@ -7,41 +7,61 @@ import {
 import {
   CONFIG, setConfig, $, $$, esc, icon, toast, modal, confirmDialog, setBusy, ymd, parseYmd, pad, fmtDate, fmtTime,
   fmtDateTime, timeAgo, toDate, money, daysSince, effectiveStatus, statusChip, waLink, cleanPhone, notify,
-  listenNotifications, notifPanel, lineChart, barChart, compressImage, passHTML, enhance, MONTHS, DAYS,
+  listenNotifications, notifPanel, lineChart, barChart, compressImage, enhance, MONTHS, DAYS,
 } from "../ui.js";
-import { loadProgress, cancelReservation, changePasswordDialog } from "./client.js";
+import { loadProgress, changePasswordDialog } from "./client.js";
 import {
   SEXES, GOALS, ACTIVITY, EXPERIENCE, ageOf, bmi, bmiCategory, bmr, tdee, METRIC_FIELDS, METRIC_GROUPS, summaryHTML, chartBlockHTML, bindChart,
   comparisonHTML, historyHTML, beforeAfterHTML, profileFactsHTML, progressFormHTML, readProgressForm,
 } from "../metrics.js";
 import { exportPlan, fileToText, parseRoutine, parseDiet, IMPORT_ACCEPT, DAYS_ORDER, DAY_LABEL } from "../docs.js";
-import { needsConfirmation, shouldRelease } from "../reminders.js";
-import { slotId } from "./reserva.js";
 import { uploadPlanPdf, removePlanPdf, mountPdfViewer, MAX_PDF_MB } from "../pdfplan.js";
 import { backupSection } from "./backup.js";
 import { coachFoodSection, coachDiarioTab, macroCalculatorHTML, bindMacroCalculator, parseTargets, targetsSummary } from "../nutrition-admin.js";
 import { parseKcal, parseMacroText } from "../nutrition.js";
+import { ME, can, loadRole, roleLabel, ROLES } from "../roles.js";
+import { classify, CLIENT_STATUS, statusBadge, riskReasons, nextCheckKey, paidUntilKey, todayKey, addDays, daysBetween, checkEvery, automationCfg, AUTOMATION_DEFAULTS } from "../coaching.js";
+import { listenTasks, runAutomation, agendaHTML, bindTaskRows, isForToday, isLate, pendientesSection, taskDialog, taskRowHTML, loadDoneTasks, TASK_TYPES } from "../tasks.js";
+import { listenStaff, equipoSection } from "../staff.js";
+import { plantillasSection } from "../templates.js";
 
+// [clave, ícono, nombre, permiso (vacío = todo el equipo)]
 const NAV = [
-  ["inicio", "home", "Inicio"], ["reservas", "calendar", "Reservas"], ["clientes", "users", "Clientes"],
-  ["progreso", "chart", "Progreso"], ["rutinas", "dumbbell", "Planes / Rutinas"], ["dietas", "apple", "Dietas"],
-  ["diarios", "flame", "Diarios de comida"], ["alimentos", "box", "Alimentos"],
-  ["chat", "chat", "Chat"], ["reportes", "list", "Reportes"], ["ingresos", "money", "Ingresos"],
-  ["avisos", "megaphone", "Avisos"], ["respaldos", "archive", "Respaldos"], ["config", "cog", "Configuración"],
+  ["inicio", "home", "Inicio", ""], ["pendientes", "list", "Pendientes", ""], ["clientes", "users", "Clientes", ""],
+  ["progreso", "chart", "Progreso", "progress"], ["rutinas", "dumbbell", "Planes / Rutinas", "programs"], ["dietas", "apple", "Dietas", "programs"],
+  ["plantillas", "copy", "Plantillas", "programs"], ["diarios", "flame", "Diarios de comida", "programs"], ["alimentos", "box", "Alimentos", "programs"],
+  ["reportes", "chart", "Reportes", "reports"], ["ingresos", "money", "Ingresos", "finance"], ["avisos", "megaphone", "Avisos", "announce"],
+  ["equipo", "users", "Equipo", "team"], ["respaldos", "archive", "Respaldos", "backups"], ["config", "cog", "Configuración", "config"],
 ];
+const allowed = (k) => { const n = NAV.find((x) => x[0] === k); return !n || !n[3] || can(n[3]); };
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, "");
 
 export async function render(root, r) {
   if (r.section === "login" || !isAdminUser(auth.currentUser)) return renderLogin(root);
+  root.innerHTML = `<div class="center pad" style="min-height:60vh;display:grid;place-items:center"><span class="spinner"></span></div>`;
+  const role = await loadRole();
+  if (!role) {
+    root.innerHTML = `<section class="page narrow auth-page"><h1 class="title">Sin acceso</h1><p class="subtitle">Tu cuenta del equipo está desactivada o aún no tiene rol. Pide acceso al director.</p>
+      <button class="btn btn-ghost w100" data-out>${icon("logout")} Cerrar sesión</button></section>`;
+    $("[data-out]", root).onclick = async () => { await signOut(auth); location.hash = "#/"; };
+    return;
+  }
 
-  const S = { members: new Map(), reservations: [], chats: [], notifs: [], unsubs: [], section: r.section, arg: r.arg, swept: false, sub: null };
+  const S = { members: new Map(), staff: [], tasks: [], notifs: [], unsubs: [], section: r.section, arg: r.arg, sub: null };
+  // Al revisar un check, su pendiente «Revisar check» se completa al instante
+  S.onCheckReviewed = (m, check) => {
+    const t = (S.tasks || []).find((x) => x.type === "check_review" && x.memberId === m.id && x.autoKey === check.id && x.status === "pendiente");
+    if (t) updateDoc(doc(db, "tasks", t.id), { status: "hecha", doneAt: serverTimestamp(), doneBy: ME.uid, doneByName: ME.name }).catch((e) => console.warn("cerrar check", e.code));
+  };
   window.__adm = S;
+  const nav = NAV.filter(([k, , , p]) => !p || can(p));
 
   root.innerHTML = `
   <div class="admin">
     <aside class="side">
       <div class="side-logo"><img data-logo src="${esc(CONFIG.logo)}" alt=""></div>
-      <nav>${NAV.map(([k, ic, l]) => `<a href="#/admin/${k}" data-nav="${k}">${icon(ic)}<span>${l}</span><i class="nav-badge" data-nb="${k}" hidden></i></a>`).join("")}</nav>
+      <nav>${nav.map(([k, ic, l]) => `<a href="#/admin/${k}" data-nav="${k}">${icon(ic)}<span>${l}</span><i class="nav-badge" data-nb="${k}" hidden></i></a>`).join("")}</nav>
+      <button class="side-out" data-pw>${icon("lock")}<span>Cambiar contraseña</span></button>
       <button class="side-out" data-out>${icon("logout")}<span>Cerrar sesión</span></button>
     </aside>
     <div class="side-scrim" data-scrim></div>
@@ -50,9 +70,8 @@ export async function render(root, r) {
         <button class="icon-btn only-m" data-menu aria-label="Menú">${icon("menu")}</button>
         <h1 data-title>Inicio</h1>
         <div class="row gap-s">
-          <button class="icon-btn" data-checkin title="Check-in con código">${icon("qr")}</button>
           <button class="icon-btn" data-bell aria-label="Notificaciones">${icon("bell")}<i class="badge" hidden></i></button>
-          <div class="admin-user">${icon("user")}<span>Admin</span></div>
+          <div class="admin-user" title="${esc(roleLabel())}">${icon("user")}<span>${esc(ME.name)}<small>${esc(roleLabel())}</small></span></div>
         </div>
       </header>
       <div class="admin-body" data-body><div class="center pad"><span class="spinner"></span></div></div>
@@ -64,35 +83,30 @@ export async function render(root, r) {
   $("[data-scrim]", root).onclick = closeMenu;
   $$("[data-nav]", root).forEach((a) => a.addEventListener("click", closeMenu));
   $("[data-out]", root).onclick = async () => { await signOut(auth); location.hash = "#/"; };
+  $("[data-pw]", root).onclick = () => changePasswordDialog();
   $("[data-bell]", root).onclick = () => notifPanel(S.notifs);
-  $("[data-checkin]", root).onclick = () => checkInDialog(S);
 
-  let loaded = { m: false, r: false };
-  const rerender = debounce(() => { if (loaded.m && loaded.r) show(S.section, S.arg, true); }, 250);
+  const loaded = { m: false, s: false };
+  const rerender = debounce(() => { if (loaded.m) show(S.section, S.arg, true); }, 250);
 
-  S.unsubs.push(onSnapshot(collection(db, "members"), { includeMetadataChanges: true }, (snap) => {
+  // Clientes visibles: el director y el asistente ven todos; el coach solo los suyos
+  const memQ = can("tasks.all") ? collection(db, "members") : query(collection(db, "members"), where("coachId", "==", ME.uid));
+  S.unsubs.push(onSnapshot(memQ, { includeMetadataChanges: true }, (snap) => {
     S.members = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
     loaded.m = true;
-    // El barrido (bloqueos y avisos de pago) solo con datos del servidor, nunca con la caché local
-    if (!S.swept && !snap.metadata.fromCache) { S.swept = true; sweep(S); }
-    if (!snap.metadata.fromCache) S.mFresh = true;
-    if (!S.healed && S.mFresh && S.rFresh) { S.healed = true; healData(S); }
+    // Barrido automático (pendientes) solo con datos del servidor, nunca con la caché local
+    if (!S.autoRan && !snap.metadata.fromCache && loaded.s) { S.autoRan = true; setTimeout(() => runAutomation(S).then((x) => { if (x?.created) toast(`${x.created} pendiente(s) nuevo(s)`, "info"); if (can("tasks.all")) remindPayments(S); }), 800); }
     rerender();
   }, (e) => permError(e)));
-  S.unsubs.push(onSnapshot(query(collection(db, "reservations"), orderBy("createdAt", "desc"), limit(1500)), { includeMetadataChanges: true }, (snap) => {
-    S.reservations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    loaded.r = true;
-    if (!snap.metadata.fromCache) S.rFresh = true;
-    if (!S.healed && S.mFresh && S.rFresh) { S.healed = true; healData(S); }
-    if (!S.releaseTimer) { S.releaseTimer = setInterval(() => releaseSweep(S), 5 * 60 * 1000); releaseSweep(S); }
-    const newCount = S.reservations.filter((x) => x.status === "pendiente").length;
-    badge(root, "reservas", newCount);
-    rerender();
-  }, (e) => permError(e)));
-  S.unsubs.push(onSnapshot(query(collection(db, "chats"), orderBy("lastAt", "desc")), (snap) => {
-    S.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    badge(root, "chat", S.chats.reduce((a, c) => a + (Number(c.unreadAdmin) || 0), 0));
-    if (S.section === "chat" && !S.sub) rerender();
+  S.unsubs.push(listenStaff((list) => {
+    S.staff = list; loaded.s = true;
+    if (!S.autoRan && loaded.m) { S.autoRan = true; setTimeout(() => runAutomation(S), 800); }
+  }));
+  S.unsubs.push(listenTasks((list) => {
+    S.tasks = list;
+    const today = todayKey();
+    badge(root, "pendientes", list.filter((t) => isForToday(t, today) && (can("tasks.all") ? true : t.assignedTo === ME.uid || t.coachId === ME.uid)).length);
+    if (["inicio", "pendientes"].includes(S.section)) rerender();
   }));
   S.unsubs.push(listenNotifications("admin", (list) => {
     S.notifs = list;
@@ -105,17 +119,17 @@ export async function render(root, r) {
   }
 
   async function show(section, arg, soft = false) {
-    // Evita redibujar si el usuario está escribiendo en un formulario
-    // Estas secciones cargan sus propios datos: tras dibujarse una vez no se redibujan por cambios de socios/reservas
-    if (soft && ["respaldos", "alimentos", "diarios"].includes(section) && S.drawn === section) return;
-    if (soft && (S.editing || (document.activeElement && root.contains(document.activeElement) && document.activeElement.matches("input,textarea,select")))) return;
+    if (!allowed(section)) { section = "inicio"; history.replaceState(null, "", "#/admin/inicio"); }
+    // Estas secciones cargan sus propios datos: tras dibujarse una vez no se redibujan solas
+    if (soft && ["respaldos", "alimentos", "diarios", "reportes", "plantillas", "equipo", "config", "ingresos"].includes(section) && S.drawn === section) return;
+    if (soft && (S.editing || document.querySelector(".modal-backdrop") || (document.activeElement && root.contains(document.activeElement) && document.activeElement.matches("input,textarea,select")))) return;
     S.section = section; S.arg = arg;
     if (!soft) { S.sub?.(); S.sub = null; S.editing = false; }
     $$("[data-nav]", root).forEach((a) => a.classList.toggle("on", a.dataset.nav === (section === "cliente" ? "clientes" : section)));
     $("[data-title]", root).textContent = (NAV.find((n) => n[0] === section) || [, , section === "cliente" ? "Cliente" : "Inicio"])[2];
     const body = $("[data-body]", root);
     if (!soft) { body.classList.remove("view-in"); void body.offsetWidth; body.classList.add("view-in"); }
-    if (!loaded.m || !loaded.r) return;
+    if (!loaded.m) return;
     const fn = SECTIONS[section] || SECTIONS.inicio;
     const y = window.scrollY;
     await fn(body, S, arg, soft);
@@ -127,13 +141,13 @@ export async function render(root, r) {
 
   return {
     update: (nr) => show(nr.section, nr.arg),
-    destroy: () => { S.unsubs.forEach((u) => u?.()); S.sub?.(); clearInterval(S.releaseTimer); },
+    destroy: () => { S.unsubs.forEach((u) => u?.()); S.sub?.(); },
   };
 }
 
 function badge(root, key, n) { const b = root.querySelector(`[data-nb="${key}"]`); if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; } }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
-function permError(e) { console.error(e); toast(e.code === "permission-denied" ? "Sin permisos: revisa las reglas de Firestore (ver LEEME)" : "Error de conexión", "err"); }
+function permError(e) { console.error(e); toast(e.code === "permission-denied" ? "Sin permisos para ver esta información" : "Error de conexión", "err"); }
 
 /* ---------- Login del admin ---------- */
 function renderLogin(root) {
@@ -141,8 +155,8 @@ function renderLogin(root) {
   <section class="page narrow auth-page">
     <header class="page-head reveal"><a href="#/" class="icon-btn" aria-label="Volver">${icon("back")}</a><span></span><span></span></header>
     <div class="auth-logo reveal" data-tilt="14"><img data-logo src="${esc(CONFIG.logo)}" alt=""></div>
-    <h1 class="title reveal">Panel del coach</h1>
-    <p class="subtitle reveal">Acceso exclusivo de administración</p>
+    <h1 class="title reveal">Acceso del equipo</h1>
+    <p class="subtitle reveal">Director, coaches y asistentes</p>
     <form class="card card-3d form reveal" novalidate>
       <label class="field"><span>Usuario</span><div class="input">${icon("user")}<input name="u" autocomplete="username" autocapitalize="none" placeholder="Usuario" required></div></label>
       <label class="field"><span>Contraseña</span><div class="input">${icon("lock")}<input name="p" type="password" autocomplete="current-password" placeholder="Contraseña" required></div></label>
@@ -160,46 +174,37 @@ function renderLogin(root) {
       location.hash = "#/admin/inicio";
     } catch (err) {
       setBusy(btn, false);
-      toast(err.code === "not-admin" ? "Esta cuenta no es de administrador" : err.code === "auth/operation-not-allowed" ? "Activa Email/Password en Firebase Authentication" : "Usuario o contraseña incorrectos", "err");
+      toast(err.code === "not-admin" ? "Esta es una cuenta de cliente: entra por «Soy del Team»" : err.code === "auth/operation-not-allowed" ? "Activa Email/Password en Firebase Authentication" : "Usuario o contraseña incorrectos", "err");
     }
   };
 }
 
-/* ---------- Tareas automáticas al abrir el panel ---------- */
-async function sweep(S) {
-  let blocked = 0, reminded = 0;
+/* ---------- Recordatorio de vencimiento al cliente (una vez por fecha de vencimiento) ---------- */
+async function remindPayments(S) {
+  let reminded = 0;
   for (const m of S.members.values()) {
     try {
-      if (m.status === "activo" && effectiveStatus(m) === "bloqueado") {
-        await setStatus(m, "bloqueado", `Sin asistir más de ${m.autoBlockDays} días`); blocked++;
-      }
       const paid = toDate(m.paidUntil);
-      if (m.status === "activo" && paid && m.remindedFor !== ymd(paid)) {
+      if ((m.status || "activo") === "activo" && paid && m.remindedFor !== ymd(paid)) {
         const d = Math.ceil((paid - Date.now()) / 864e5);
         if (d <= 3) {
-          await notify(m.id, d < 0 ? "Membresía vencida" : "Tu membresía está por vencer", d < 0 ? `Tu ${m.plan || "plan"} venció el ${fmtDate(paid)}. Renueva con tu coach.` : `Tu ${m.plan || "plan"} vence el ${fmtDate(paid)}.`, "pago");
+          await notify(m.id, d < 0 ? "Tu plan venció" : "Tu plan está por vencer", d < 0 ? `Tu ${m.plan || "plan"} venció el ${fmtDate(paid)}. Escríbenos para renovarlo.` : `Tu ${m.plan || "plan"} vence el ${fmtDate(paid)}.`, "pago");
           await updateDoc(doc(db, "members", m.id), { remindedFor: ymd(paid) }); reminded++;
         }
       }
-    } catch (e) { console.warn("sweep", e); }
+    } catch (e) { console.warn("recordatorio", e.code || e); }
   }
-  if (blocked) toast(`${blocked} usuario(s) bloqueados automáticamente por inactividad`, "info");
-  if (reminded) toast(`${reminded} recordatorio(s) de pago enviados`, "info");
+  if (reminded) toast(`${reminded} recordatorio(s) de vencimiento enviados`, "info");
 }
 
 /* ---------- Acciones sobre socios ---------- */
 async function setStatus(m, status, reason = "") {
   const data = { status, statusReason: reason, statusAt: serverTimestamp() };
-  if (status === "activo") data.lastVisit = serverTimestamp(); // evita re-bloqueo inmediato
   await updateDoc(doc(db, "members", m.id), data);
   await setDoc(doc(db, "logins", m.id), { status }, { merge: true });
   if (status === "activo") notify(m.id, "Cuenta reactivada", "¡Bienvenido de vuelta al Team!", "team");
 }
 
-async function registerAttendance(m, note = "") {
-  await addDoc(collection(db, "members", m.id, "attendance"), { at: serverTimestamp(), date: ymd(), note });
-  await updateDoc(doc(db, "members", m.id), { lastVisit: serverTimestamp(), visits: increment(1) });
-}
 
 // Código de activación de un solo uso (privado, solo lo ve el coach): sin él nadie puede reclamar el ID
 const ACT_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -212,7 +217,7 @@ async function activationCode(id, fresh = false) {
   return code;
 }
 function welcomeMsg(m, code) {
-  return `¡Hola ${m.name.split(" ")[0]}! 💪 Bienvenido a ${CONFIG.gymName}.\n\nTu ID de usuario es: *${m.id}*\nTu código de activación: *${fmtAct(code)}*\n\nEntra aquí y toca «Crear contraseña» (puedes instalarla como app en tu celular):\n${appUrl()}#/team/crear\n\nDespués entra con tu ID para reservar, ver tu plan de alimentación, contar tus macros, tu rutina con ejercicios en 3D, tu progreso y chatear con tu coach. 🐯`;
+  return `¡Hola ${m.name.split(" ")[0]}! 💪 Bienvenido a ${CONFIG.gymName}.\n\nTu ID de usuario es: *${m.id}*\nTu código de activación: *${fmtAct(code)}*\n\nEntra aquí y toca «Crear contraseña» (puedes instalarla como app en tu celular):\n${appUrl()}#/team/crear\n\nDespués entra con tu ID para ver tu plan de alimentación, marcar tus comidas, tu rutina con ejercicios en 3D, enviar tus checks y ver tu progreso. 🐯`;
 }
 // Abre WhatsApp con el ID y el código (lo crea si el socio aún no tiene)
 async function sendWelcome(m, fresh = false) {
@@ -241,9 +246,8 @@ async function createMember(input) {
     const v = prevLogin.exists() ? (prevLogin.data().v || 1) + 1 : 1;
     tx.set(cRef, { next: next + 1 });
     tx.set(doc(db, "members", id), {
-      ...data, name: data.name.trim(), phone,
-      autoBlockDays: Number(data.autoBlockDays ?? CONFIG.autoBlockDefault ?? 0), status: "activo", uid: null,
-      visits: 0, createdAt: serverTimestamp(), lastVisit: serverTimestamp(), paidUntil: null,
+      ...data, name: data.name.trim(), phone, status: "activo", uid: null,
+      createdAt: serverTimestamp(), paidUntil: null, createdBy: ME.uid,
     });
     tx.set(doc(db, "logins", id), { v, claimed: false, status: "activo" });
     tx.set(doc(db, "activations", id), { code: actCode, at: serverTimestamp() });
@@ -251,17 +255,16 @@ async function createMember(input) {
   });
   const m = { id, name: data.name.trim(), phone, actCode };
   // Las medidas iniciales se guardan como primer registro del historial
-  if (initial && Object.keys(initial).length) {
+  if (initial && Object.keys(initial).length && can("progress")) {
     await addDoc(collection(db, "members", id, "progress"), {
       date: ymd(), ...initial, height: data.height || null, note: "Valoración inicial", by: "coach", at: serverTimestamp(),
     });
   }
-  if (data.attend !== false) await registerAttendance(m, "Alta");
   return m;
 }
 
 async function deleteMember(m) {
-  for (const sub of ["progress", "photos", "attendance", "plan", "foodlog", "myfoods", "checkins"]) {
+  for (const sub of ["progress", "photos", "attendance", "plan", "planfiles", "foodlog", "myfoods", "checks", "checkins"]) {
     const s = await getDocs(collection(db, "members", m.id, sub));
     await Promise.all(s.docs.map((d) => deleteDoc(d.ref)));
   }
@@ -288,11 +291,10 @@ async function resetAccess(m) {
 const TEXT_FIELDS = ["name", "email", "birth", "sex", "goal", "goalDetail", "activity", "experience", "service", "plan", "preferredTime", "occupation",
   "emergencyName", "emergencyPhone", "injuries", "conditions", "medications", "allergies", "surgeries", "alcohol", "smoking", "foodPrefs", "supplements",
   "referredBy", "notes", "waterIntake"];
-const NUM_FIELDS = ["age", "height", "initWeight", "initMuscle", "initWaist", "initHip", "initFat", "goalWeight", "trainingDays", "sleepHours", "mealsPerDay"];
+const NUM_FIELDS = ["age", "height", "initWeight", "initMuscle", "initWaist", "initHip", "initFat", "goalWeight", "trainingDays", "sleepHours", "mealsPerDay", "checkEvery"];
+const SERVICES = () => (CONFIG.services?.length ? CONFIG.services : CONFIG.plans || []);
 
 function memberForm(m = {}, { isNew = false } = {}) {
-  const ab = m.autoBlockDays ?? CONFIG.autoBlockDefault ?? 0;
-  const custom = ![0, 30, 60].includes(Number(ab));
   const v = (k) => esc(m[k] ?? "");
   const inp = (k, label, attrs = "") => `<label class="field"><span>${label}</span><input class="inp" name="${k}" value="${v(k)}" ${attrs}></label>`;
   const num = (k, label, step = "0.1") => inp(k, label, `type="number" step="${step}" inputmode="decimal"`);
@@ -341,8 +343,8 @@ function memberForm(m = {}, { isNew = false } = {}) {
       ${num("goalWeight", "Peso objetivo (kg)")}
       ${sel("activity", "Nivel de actividad física", ACTIVITY.map(([k, l]) => [k, l]))}
       ${sel("experience", "Experiencia entrenando", EXPERIENCE)}
-      ${sel("service", "Servicio", CONFIG.classes.map((c) => c.name))}
-      ${sel("plan", "Plan", CONFIG.plans.map((p) => p.name))}
+      ${sel("service", "Servicio contratado", SERVICES().map((p) => p.name))}
+      <label class="field"><span>Checks cada (días)</span><input class="inp" name="checkEvery" type="number" min="1" max="90" step="1" value="${v("checkEvery")}" placeholder="${automationCfg().checkEveryDays} (general)"></label>
       ${num("trainingDays", "Días por semana para entrenar", "1")}
       ${inp("preferredTime", "Horario preferido", 'placeholder="Ej. 7:00 AM"')}
       <div class="field"><span>Requerimiento estimado</span><div class="calc" data-tdee>—</div></div>
@@ -362,17 +364,9 @@ function memberForm(m = {}, { isNew = false } = {}) {
       ${sel("alcohol", "Alcohol", ["No", "Ocasional", "Fines de semana", "Frecuente"])}
       ${sel("smoking", "Tabaco", ["No", "Sí", "Ocasional"])}
     </div>${area("foodPrefs", "Preferencias alimentarias", "Alimentos que no le gustan, vegetariano, horarios de comida…")}`, isNew)}
-    ${group("Cuenta y notas", `
-      <div class="field"><span>Bloqueo automático por inactividad</span>
-        <div class="seg" data-ab>${[[0, "Nunca"], [30, "1 mes"], [60, "2 meses"], ["c", "Personalizado"]].map(([val, l]) => `<button type="button" data-v="${val}" class="${(custom ? "c" : String(ab)) === String(val) ? "on" : ""}">${l}</button>`).join("")}</div>
-        <div class="row gap-s mt-s" data-abc ${custom ? "" : "hidden"}><input class="inp" name="abDays" type="number" min="1" value="${custom ? ab : 45}" style="max-width:120px"><span class="muted">días sin venir</span></div></div>
-      ${area("notes", "Notas del coach", "Observaciones generales")}`)}`;
+    ${group("Notas", `${area("notes", "Notas del coach", "Observaciones generales")}`)}`;
 }
 function bindMemberForm(f) {
-  $$("[data-ab] button", f).forEach((b) => (b.onclick = () => {
-    $$("[data-ab] button", f).forEach((x) => x.classList.toggle("on", x === b));
-    $("[data-abc]", f).hidden = b.dataset.v !== "c";
-  }));
   // Cálculos en vivo: edad, IMC y requerimiento calórico
   const calc = () => {
     if (f.birth.value) { const a = ageOf({ birth: f.birth.value }); if (a != null) f.age.value = a; }
@@ -388,14 +382,13 @@ function bindMemberForm(f) {
   calc();
 }
 function readMemberForm(f) {
-  const on = $("[data-ab] .on", f)?.dataset.v || "0";
   const d = {};
   TEXT_FIELDS.forEach((k) => { if (f[k]) d[k] = f[k].value.trim(); });
   NUM_FIELDS.forEach((k) => { if (f[k]) d[k] = f[k].value === "" ? null : Number(f[k].value); });
   d.phone = cleanPhone(f.phone.value);
   d.emergencyPhone = cleanPhone(d.emergencyPhone);
   if (d.birth) d.age = ageOf({ birth: d.birth });
-  d.autoBlockDays = on === "c" ? Math.max(1, Number(f.abDays.value) || 30) : Number(on);
+  if (d.checkEvery != null) d.checkEvery = Math.max(1, Math.min(90, Math.round(d.checkEvery)));
   // Valoración inicial del alta (campos p_*): va al historial y los datos clave a la ficha
   if (f.p_weight) {
     d.initial = {};
@@ -407,14 +400,19 @@ function readMemberForm(f) {
 }
 
 export function newMemberDialog(S, prefill = {}, onCreated) {
-  const d = modal(`<h3 class="h3">Nuevo cliente · Dar asistencia</h3>
-    <p class="muted small">Se genera un ID automáticamente y se registra su primera asistencia.</p>
-    <form class="form" novalidate>${memberForm(prefill, { isNew: true })}
+  const coaches = (S.staff || []).filter((x) => x.role === "coach" && x.active !== false);
+  const d = modal(`<h3 class="h3">Nuevo cliente</h3>
+    <p class="muted small">Se genera un ID y un código de activación para que el cliente cree su contraseña.</p>
+    <form class="form" novalidate>
+      ${can("assign") && coaches.length ? `<label class="field"><span>Coach asignado</span><select class="inp" name="coach"><option value="">— Sin asignar —</option>${coaches.map((x) => `<option value="${esc(x.uid)}">${esc(x.name)}</option>`).join("")}</select></label>` : ""}
+      ${memberForm(prefill, { isNew: true })}
       <button type="submit" class="btn btn-metal w100 lg mt" data-submit>${icon("plus")} Crear cliente y generar ID</button></form>`, { wide: true });
   const f = $("form", d.el); bindMemberForm(f);
   f.onsubmit = async (e) => {
     e.preventDefault();
     const data = readMemberForm(f);
+    const coach = f.coach?.value ? coaches.find((x) => x.uid === f.coach.value) : null;
+    if (coach) Object.assign(data, { coachId: coach.uid, coachName: coach.name, coachPhone: coach.phone || "" });
     if (data.name.length < 3) return toast("Escribe el nombre completo", "err");
     if (data.phone.length < 10) return toast("Celular inválido", "err");
     const dup = [...S.members.values()].find((m) => cleanPhone(m.phone) === data.phone || m.name.toLowerCase() === data.name.toLowerCase());
@@ -441,187 +439,109 @@ function shareIdDialog(m) {
   $("[data-copy]", d.el).onclick = () => { navigator.clipboard.writeText(welcomeMsg(m, m.actCode)); toast("Copiado"); };
 }
 
-/* ---------- Check-in por código / QR ---------- */
-function checkInDialog(S) {
-  const d = modal(`<h3 class="h3">Check-in de reserva</h3>
-    <form class="row gap-s" data-f><input class="inp mono" name="c" placeholder="TA-XXXXXX" autocapitalize="characters"><button class="btn btn-metal">Buscar</button></form>
-    ${"BarcodeDetector" in window ? `<button class="btn btn-ghost w100 mt-s" data-cam>${icon("camera")} Escanear QR</button><video data-v playsinline hidden class="scan"></video>` : ""}
-    <div data-res class="mt"></div>`, { onClose: () => stop() });
-  let stream = null, raf = 0;
-  const stop = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
-  const find = (code) => {
-    code = code.trim().toUpperCase();
-    const r = S.reservations.find((x) => x.code === code || x.id === code);
-    const box = $("[data-res]", d.el);
-    if (!r) { box.innerHTML = `<p class="muted center">No se encontró la reserva</p>`; return; }
-    box.innerHTML = `${passHTML(r)}<div class="row gap mt-s">${statusChip(r.status)}<span class="grow"></span>
-      ${r.status !== "completada" && r.status !== "cancelada" ? `<button class="btn btn-metal" data-ok>${icon("check")} Registrar asistencia</button>` : ""}</div>`;
-    enhance(box);
-    $("[data-ok]", box)?.addEventListener("click", async () => { await completeReservation(S, r); toast("Asistencia registrada"); d.close(); });
-  };
-  $("[data-f]", d.el).onsubmit = (e) => { e.preventDefault(); find(e.target.c.value); };
-  $("[data-cam]", d.el)?.addEventListener("click", async () => {
-    try {
-      const v = $("[data-v]", d.el); v.hidden = false;
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      v.srcObject = stream; await v.play();
-      const det = new window.BarcodeDetector({ formats: ["qr_code"] });
-      const tick = async () => {
-        const codes = await det.detect(v).catch(() => []);
-        if (codes[0]) { stop(); v.hidden = true; find(codes[0].rawValue); return; }
-        raf = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch { toast("No se pudo abrir la cámara", "err"); }
-  });
-}
-
-async function completeReservation(S, r) {
-  await updateDoc(doc(db, "reservations", r.id), { status: "completada", completedAt: serverTimestamp() });
-  const m = r.memberId && S.members.get(r.memberId);
-  if (m) await registerAttendance(m, `${r.className} ${r.time}`);
-}
-
 /* ================= SECCIONES ================= */
+// Clientes que le tocan a este usuario en la agenda (el director ve todo; los demás, lo suyo o lo de su rol)
+const myTask = (t) => ME.role === "admin" || t.assignedTo === ME.uid || t.coachId === ME.uid || (!t.assignedTo && t.assignedRole === ME.role);
+const firstName = (m) => String(m?.name || "").split(" ")[0];
+const waBtn = (m, text, label = "WhatsApp") => (m?.phone ? `<a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(m.phone, text)}" aria-label="${esc(label)}" title="${esc(label)}">${icon("whatsapp")}</a>` : "");
+
 const SECTIONS = {
   respaldos: (el, S) => backupSection(el, S),
-  alimentos: (el, S) => coachFoodSection(el, S),
+  alimentos: async (el) => (await import("../foods-admin.js")).foodsCatalogSection(el),
   diarios: (el, S) => coachFoodSection(el, S, "diarios"),
+  pendientes: (el, S) => pendientesSection(el, S),
+  equipo: (el, S) => equipoSection(el, S),
+  plantillas: (el, S) => plantillasSection(el, S),
+  reportes: async (el, S) => (await import("../reports.js")).reportsSection(el, S),
+
   async inicio(el, S) {
-    const today = ymd();
-    const todays = S.reservations.filter((r) => r.date === today && r.status !== "cancelada").sort((a, b) => a.time.localeCompare(b.time));
+    const today = todayKey();
     const members = [...S.members.values()];
-    const active = members.filter((m) => effectiveStatus(m) === "activo");
-    const pend = S.reservations.filter((r) => r.status === "pendiente");
-    const overdue = active.filter((m) => m.paidUntil && toDate(m.paidUntil) < new Date());
-    const risk = active.filter((m) => daysSince(m.lastVisit) >= 10).sort((a, b) => daysSince(b.lastVisit) - daysSince(a.lastVisit));
-    const bdays = active.filter((m) => m.birth && m.birth.slice(5) === today.slice(5));
+    const cls = new Map(members.map((m) => [m.id, classify(m)]));
+    const by = (k) => members.filter((m) => cls.get(m.id) === k);
+    const tasks = (S.tasks || []).filter(myTask);
+    const todayTasks = tasks.filter((t) => isForToday(t, today));
+    const late = todayTasks.filter((t) => isLate(t, today)).length;
+    const risk = by("riesgo"), expired = by("vencido");
+    const bdays = members.filter((m) => cls.get(m.id) !== "inactivo" && m.birth && m.birth.slice(5) === today.slice(5));
     el.innerHTML = `
       <div class="kpi-grid">
-        ${kpi("Reservas hoy", todays.length, "calendar")}${kpi("Por confirmar", pend.length, "bell", pend.length ? "#/admin/reservas" : "")}
-        ${kpi("Clientes activos", active.length, "users")}${kpi("Pagos vencidos", overdue.length, "money", overdue.length ? "#/admin/ingresos" : "")}
+        <a class="kpi reveal" href="#/admin/pendientes"><div class="kpi-ic">${icon("list")}</div><small>Pendientes de hoy</small><b>${todayTasks.length}</b>${late ? `<span class="delta down">${late} atrasado(s)</span>` : `<span class="delta up">al día</span>`}</a>
+        ${kpi("Clientes activos", by("activo").length + risk.length, "users", "#/admin/clientes")}
+        ${kpi("Clientes vencidos", expired.length, "money", expired.length ? "#/admin/clientes" : "")}
+        ${kpi("En riesgo", risk.length, "flame", risk.length ? "#/admin/clientes" : "")}
       </div>
       <div class="grid2 mt">
-        <div class="card reveal"><div class="row between"><h3 class="h3">Agenda de hoy</h3><a class="link small" href="#/admin/reservas">Ver todas</a></div>
-          ${todays.length ? `<div class="list">${todays.map((r) => `<div class="li"><b class="mono">${fmtTime(r.time)}</b><div class="grow"><b>${esc(r.name)}</b><small>${esc(r.className)} · ${r.type === "team" ? "Team" : "Nuevo"}</small></div>${statusChip(r.status)}</div>`).join("")}</div>` : `<p class="muted">Sin reservas para hoy</p>`}</div>
+        <div class="card reveal"><div class="row between"><h3 class="h3">Agenda de hoy</h3><a class="link small" href="#/admin/pendientes">Todos los pendientes</a></div>
+          <div data-agenda>${agendaHTML(tasks)}</div></div>
         <div class="card reveal"><h3 class="h3">Acciones rápidas</h3>
-          <div class="quick"><button class="btn btn-metal" data-new>${icon("plus")} Nuevo cliente</button>
-          <button class="btn btn-ghost" data-ci>${icon("qr")} Check-in</button>
-          <a class="btn btn-ghost" href="#/admin/ingresos">${icon("money")} Registrar pago</a>
-          <a class="btn btn-ghost" href="#/admin/avisos">${icon("megaphone")} Enviar aviso</a>
-          <a class="btn btn-ghost" href="#/admin/diarios">${icon("flame")} Diarios de comida</a></div>
-          ${bdays.length ? `<div class="alert alert-ok mt">🎂 Cumpleaños hoy: ${bdays.map((m) => `<a target="_blank" rel="noopener" href="${waLink(m.phone, `¡Feliz cumpleaños ${m.name.split(" ")[0]}! 🎉 De parte de todo ${CONFIG.gymName}.`)}">${esc(m.name)}</a>`).join(", ")}</div>` : ""}
+          <div class="quick">
+            ${can("members.create") ? `<button class="btn btn-metal" data-new>${icon("plus")} Nuevo cliente</button>` : ""}
+            <button class="btn btn-ghost" data-task>${icon("list")} Nueva tarea</button>
+            ${can("finance") ? `<a class="btn btn-ghost" href="#/admin/ingresos">${icon("money")} Registrar pago</a>` : ""}
+            ${can("announce") ? `<a class="btn btn-ghost" href="#/admin/avisos">${icon("megaphone")} Enviar aviso</a>` : ""}
+            ${can("programs") ? `<a class="btn btn-ghost" href="#/admin/plantillas">${icon("copy")} Plantillas</a>` : ""}
+            ${can("programs") ? `<a class="btn btn-ghost" href="#/admin/diarios">${icon("flame")} Diarios de comida</a>` : ""}
+          </div>
+          ${bdays.length ? `<div class="alert alert-ok mt">🎂 Cumpleaños hoy: ${bdays.map((m) => `<a target="_blank" rel="noopener" href="${waLink(m.phone, `¡Feliz cumpleaños ${firstName(m)}! 🎉 De parte de todo ${CONFIG.gymName}.`)}">${esc(m.name)}</a>`).join(", ")}</div>` : ""}
         </div>
       </div>
       <div class="grid2 mt">
-        <div class="card reveal"><h3 class="h3">En riesgo (sin venir 10+ días)</h3>
-          ${risk.length ? `<div class="list">${risk.slice(0, 8).map((m) => `<div class="li"><div class="grow"><a href="#/admin/cliente/${m.id}"><b>${esc(m.name)}</b></a><small>${m.lastVisit ? `Última visita ${timeAgo(m.lastVisit)}` : "Sin visitas"}${m.autoBlockDays ? ` · bloqueo a los ${m.autoBlockDays} días` : ""}</small></div>
-            <a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(m.phone, `¡Hola ${m.name.split(" ")[0]}! Te extrañamos en ${CONFIG.gymName} 💪 ¿Te agendo tu próxima sesión?`)}" title="WhatsApp">${icon("whatsapp")}</a></div>`).join("")}</div>` : `<p class="muted">Todos vienen constante 🔥</p>`}</div>
-        <div class="card reveal"><h3 class="h3">Pagos vencidos</h3>
-          ${overdue.length ? `<div class="list">${overdue.slice(0, 8).map((m) => `<div class="li"><div class="grow"><a href="#/admin/cliente/${m.id}"><b>${esc(m.name)}</b></a><small>${esc(m.plan || "Plan")} · venció ${fmtDate(m.paidUntil)}</small></div>
-            <a class="icon-btn sm" aria-label="Escribir por WhatsApp" target="_blank" rel="noopener" href="${waLink(m.phone, `Hola ${m.name.split(" ")[0]}, tu ${m.plan || "membresía"} en ${CONFIG.gymName} venció el ${fmtDate(m.paidUntil)}. ¿Te ayudo a renovarla?`)}">${icon("whatsapp")}</a></div>`).join("")}</div>` : `<p class="muted">Sin adeudos</p>`}</div>
+        <div class="card reveal"><h3 class="h3">Clientes en riesgo (${risk.length})</h3>
+          ${risk.length ? `<div class="list">${risk.slice(0, 10).map((m) => `<div class="li"><div class="grow"><a href="#/admin/cliente/${esc(m.id)}/seguimiento"><b>${esc(m.name)}</b></a><small>${esc(riskReasons(m).join(" · "))}</small></div>
+            ${waBtn(m, `¡Hola ${firstName(m)}! ¿Cómo vas con tu plan? 💪 Recuerda enviar tu check en la app de ${CONFIG.gymName}.`)}</div>`).join("")}</div>` : `<p class="muted">Todos tus clientes van al corriente 🔥</p>`}</div>
+        <div class="card reveal"><h3 class="h3">Clientes vencidos (${expired.length})</h3>
+          ${expired.length ? `<div class="list">${expired.slice(0, 10).map((m) => `<div class="li"><div class="grow"><a href="#/admin/cliente/${esc(m.id)}/seguimiento"><b>${esc(m.name)}</b></a><small>${esc(m.plan || m.service || "Plan")} · venció ${fmtDate(m.paidUntil)}</small></div>
+            ${waBtn(m, `Hola ${firstName(m)}, tu ${m.plan || "plan"} en ${CONFIG.gymName} venció el ${fmtDate(m.paidUntil)}. ¿Te ayudo a renovarlo?`)}</div>`).join("")}</div>` : `<p class="muted">Sin clientes vencidos</p>`}</div>
       </div>`;
-    $("[data-new]", el).onclick = () => newMemberDialog(S);
-    $("[data-ci]", el).onclick = () => checkInDialog(S);
-  },
-
-  async reservas(el, S) {
-    S.resTab ??= "nuevas"; S.resDate ??= "";
-    const today = ymd();
-    const tabs = {
-      nuevas: (r) => r.type !== "team" && ["pendiente", "confirmada"].includes(r.status) && r.date >= today,
-      team: (r) => r.type === "team" && ["pendiente", "confirmada"].includes(r.status) && r.date >= today,
-      completadas: (r) => r.status === "completada" || (r.status === "confirmada" && r.date < today),
-      canceladas: (r) => r.status === "cancelada" || (r.status === "pendiente" && r.date < today),
-    };
-    const count = (k) => S.reservations.filter(tabs[k]).length;
-    let list = S.reservations.filter(tabs[S.resTab]);
-    if (S.resDate) list = list.filter((r) => r.date === S.resDate);
-    list.sort((a, b) => (S.resTab === "nuevas" || S.resTab === "team" ? 1 : -1) * (a.date + a.time).localeCompare(b.date + b.time));
-    el.innerHTML = `
-      <div class="row between wrap gap">
-        <div class="seg">${[["nuevas", "Nuevas"], ["team", "Team"], ["completadas", "Completadas"], ["canceladas", "Canceladas"]].map(([k, l]) => `<button data-t="${k}" class="${S.resTab === k ? "on" : ""}">${l} (${count(k)})</button>`).join("")}</div>
-        <div class="row gap-s"><input type="date" class="inp" data-date value="${S.resDate}" aria-label="Filtrar por fecha">${S.resDate ? `<button class="btn btn-ghost sm" data-clr>Todas</button>` : ""}</div>
-      </div>
-      <div class="card table-wrap mt reveal"><table class="table">
-        <thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Servicio</th><th>Objetivo</th><th>Estado</th><th></th></tr></thead>
-        <tbody>${list.map((r) => `<tr>
-          <td>${fmtDate(r.date)}</td><td class="mono">${fmtTime(r.time)}</td>
-          <td><b>${r.memberId ? `<a href="#/admin/cliente/${esc(r.memberId)}">${esc(r.name)}</a>` : esc(r.name)}</b><small class="block muted">${esc(r.phone)}${r.age != null ? ` · ${esc(r.age)} años` : ""}${r.referredBy ? ` · Ref: ${esc(r.referredBy)}` : ""}</small>${r.email || r.emergencyPhone ? `<small class="block muted">${esc(r.email || "")}${r.emergencyPhone ? ` · Emerg. ${esc(r.emergencyPhone)}` : ""}</small>` : ""}</td>
-          <td>${esc(r.className)}</td><td class="muted small">${esc(r.goal || "—")}</td><td>${statusChip(r.status)}${attChip(r)}</td>
-          <td class="actions">
-            ${r.status === "pendiente" ? `<button class="icon-btn sm" data-a="ok" data-id="${esc(r.id)}" title="Confirmar">${icon("check")}</button>` : ""}
-            ${["pendiente", "confirmada"].includes(r.status) ? `<button class="icon-btn sm" data-a="done" data-id="${esc(r.id)}" title="Asistió">${icon("flame")}</button>` : ""}
-            <a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(r.phone, `Hola ${r.name.split(" ")[0]}, tu reserva de ${r.className} el ${fmtDate(r.date)} a las ${fmtTime(r.time)} en ${CONFIG.gymName} está confirmada ✅ Código: ${r.code}`)}" title="WhatsApp">${icon("whatsapp")}</a>
-            ${!r.memberId ? `<button class="icon-btn sm" data-a="member" data-id="${esc(r.id)}" title="Crear socio">${icon("plus")}</button>` : ""}
-            ${["pendiente", "confirmada"].includes(r.status) ? `<button class="icon-btn sm danger" data-a="cancel" data-id="${esc(r.id)}" title="Cancelar">${icon("x")}</button>` : ""}
-          </td></tr>`).join("") || `<tr><td colspan="7" class="center muted pad">Sin reservas</td></tr>`}</tbody></table></div>`;
-    $$("[data-t]", el).forEach((b) => (b.onclick = () => { S.resTab = b.dataset.t; SECTIONS.reservas(el, S); enhance(el); }));
-    $("[data-date]", el).onchange = (e) => { S.resDate = e.target.value; SECTIONS.reservas(el, S); enhance(el); };
-    $("[data-clr]", el)?.addEventListener("click", () => { S.resDate = ""; SECTIONS.reservas(el, S); enhance(el); });
-    $$("[data-a]", el).forEach((b) => (b.onclick = async () => {
-      const r = S.reservations.find((x) => x.id === b.dataset.id);
-      const a = b.dataset.a;
-      try {
-        if (a === "ok") { await updateDoc(doc(db, "reservations", r.id), { status: "confirmada" }); if (r.memberId) notify(r.memberId, "Reserva confirmada", `${r.className} · ${fmtDate(r.date)} ${fmtTime(r.time)}`, "reserva"); toast("Reserva confirmada"); }
-        if (a === "done") { await completeReservation(S, r); toast("Asistencia registrada"); }
-        if (a === "cancel") {
-          if (!(await confirmDialog(`¿Cancelar la reserva de ${r.name}?`, "Cancelar reserva"))) return;
-          await cancelReservation(r);
-          if (r.memberId) notify(r.memberId, "Reserva cancelada", `Tu reserva de ${r.className} (${fmtDate(r.date)} ${fmtTime(r.time)}) fue cancelada por el coach.`, "reserva");
-          toast("Reserva cancelada");
-        }
-        if (a === "member") newMemberDialog(S, { name: r.name, phone: r.phone, goalDetail: r.goal, referredBy: r.referredBy, birth: r.birth, age: r.age, email: r.email, emergencyPhone: r.emergencyPhone, service: r.className }, async (m) => {
-          await updateDoc(doc(db, "reservations", r.id), { memberId: m.id, status: r.date <= today ? "completada" : r.status });
-        });
-      } catch (e) { console.error(e); toast("No se pudo actualizar", "err"); }
-    }));
+    bindTaskRows($("[data-agenda]", el), tasks);
+    $("[data-new]", el)?.addEventListener("click", () => newMemberDialog(S));
+    $("[data-task]", el).onclick = () => taskDialog(S);
   },
 
   async clientes(el, S) {
-    S.cq ??= ""; S.cf ??= "todos";
+    S.cq ??= ""; S.cf ??= "todos"; S.cc ??= "";
     const all = [...S.members.values()].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+    const cls = new Map(all.map((m) => [m.id, classify(m)]));
+    const coaches = (S.staff || []).filter((x) => x.role === "coach" || x.role === "admin");
+    const today = todayKey();
     const draw = () => {
       const q = S.cq.toLowerCase();
-      const list = all.filter((m) => (S.cf === "todos" || effectiveStatus(m) === S.cf) && (!q || `${m.id} ${m.name} ${m.phone}`.toLowerCase().includes(q)));
+      const list = all.filter((m) => (S.cf === "todos" || cls.get(m.id) === S.cf)
+        && (!S.cc || (S.cc === "none" ? !m.coachId : m.coachId === S.cc))
+        && (!q || `${m.id} ${m.name} ${m.phone} ${m.coachName || ""}`.toLowerCase().includes(q)));
       $("[data-rows]", el).innerHTML = list.map((m) => {
-        const st = effectiveStatus(m);
-        const paid = toDate(m.paidUntil);
+        const st = cls.get(m.id), paid = paidUntilKey(m), next = nextCheckKey(m);
         return `<tr>
           <td class="mono">${esc(m.id)}</td>
-          <td><a href="#/admin/cliente/${m.id}"><b>${esc(m.name)}</b></a><small class="block muted">${esc(m.phone)}${m.uid ? "" : " · sin contraseña"}</small></td>
-          <td>${statusChip(st)}</td>
-          <td class="small">${esc(m.plan || "—")}${paid ? `<small class="block ${paid < new Date() ? "txt-err" : "muted"}">hasta ${fmtDate(paid)}</small>` : ""}</td>
-          <td class="small">${m.lastVisit ? timeAgo(m.lastVisit) : "—"}<small class="block muted">${m.visits || 0} visitas</small></td>
-          <td class="actions">
-            <button class="icon-btn sm" data-att="${m.id}" title="Dar asistencia">${icon("check")}</button>
-            <a class="icon-btn sm" href="#/admin/cliente/${m.id}/progreso" title="Progreso">${icon("chart")}</a>
-            <a class="icon-btn sm" href="#/admin/cliente/${m.id}" title="Editar">${icon("edit")}</a>
-            <a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(m.phone, `Hola ${m.name.split(" ")[0]} 👋`)}" title="WhatsApp">${icon("whatsapp")}</a>
-          </td></tr>`;
-      }).join("") || `<tr><td colspan="6" class="center muted pad">Sin clientes</td></tr>`;
-      $$("[data-att]", el).forEach((b) => (b.onclick = async () => {
-        const m = S.members.get(b.dataset.att);
-        if (effectiveStatus(m) !== "activo") {
-          if (!(await confirmDialog(`${m.name} está ${effectiveStatus(m)}. ¿Reactivar y registrar asistencia?`, "Reactivar"))) return;
-          await setStatus(m, "activo");
-        }
-        await registerAttendance(m); toast(`Asistencia de ${m.name.split(" ")[0]} registrada`);
-      }));
+          <td><a href="#/admin/cliente/${esc(m.id)}/seguimiento"><b>${esc(m.name)}</b></a><small class="block muted">${esc(m.phone || "")}${m.uid ? "" : " · sin activar"}</small></td>
+          <td>${statusBadge(st)}</td>
+          <td class="small">${esc(m.coachName || "—")}</td>
+          <td class="small">${esc(m.plan || m.service || "—")}${paid ? `<small class="block ${paid < today ? "txt-err" : daysBetween(today, paid) <= automationCfg().renewNoticeDays ? "txt-warn" : "muted"}">vence ${fmtDate(paid)}</small>` : ""}</td>
+          <td class="small">${m.uid ? `<span class="${next < today ? "txt-err" : next === today ? "txt-warn" : ""}">${fmtDate(next)}</span><small class="block muted">cada ${checkEvery(m)} días</small>` : "—"}</td>
+          <td class="actions">${waBtn(m, `Hola ${firstName(m)} 👋`)}
+            <a class="icon-btn sm" href="#/admin/cliente/${esc(m.id)}/seguimiento" aria-label="Seguimiento" title="Seguimiento">${icon("list")}</a>
+            <a class="icon-btn sm" href="#/admin/cliente/${esc(m.id)}/datos" aria-label="Ficha" title="Ficha">${icon("edit")}</a></td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="center muted pad">Sin clientes</td></tr>`;
+      $$("[data-f]", el).forEach((x) => x.classList.toggle("on", x.dataset.f === S.cf));
     };
+    const count = (k) => (k === "todos" ? all.length : all.filter((m) => cls.get(m.id) === k).length);
     el.innerHTML = `
       <div class="row between wrap gap">
-        <div class="input grow" style="max-width:380px">${icon("search")}<input data-q placeholder="Buscar por nombre, ID o teléfono…" value="${esc(S.cq)}"></div>
-        <div class="row gap-s wrap"><div class="seg">${["todos", "activo", "inactivo", "bloqueado"].map((k) => `<button data-f="${k}" class="${S.cf === k ? "on" : ""}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
-        <button class="btn btn-ghost" data-csv>${icon("download")} CSV</button>
-        <button class="btn btn-metal" data-new>${icon("plus")} Nuevo cliente</button></div>
+        <div class="input grow" style="max-width:340px">${icon("search")}<input data-q placeholder="Buscar por nombre, ID o teléfono…" value="${esc(S.cq)}" aria-label="Buscar cliente"></div>
+        <div class="row gap-s wrap">
+          ${can("tasks.all") ? `<select class="inp" data-coach aria-label="Coach"><option value="">Todos los coaches</option><option value="none" ${S.cc === "none" ? "selected" : ""}>Sin coach asignado</option>${coaches.map((x) => `<option value="${esc(x.uid)}" ${S.cc === x.uid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
+          <button class="btn btn-ghost" data-csv>${icon("download")} CSV</button>
+          ${can("members.create") ? `<button class="btn btn-metal" data-new>${icon("plus")} Nuevo cliente</button>` : ""}</div>
       </div>
-      <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>ID</th><th>Nombre</th><th>Estado</th><th>Plan</th><th>Última visita</th><th>Acciones</th></tr></thead><tbody data-rows></tbody></table></div>`;
+      <div class="seg scroll mt">${[["todos", "Todos"], ["activo", "Activos"], ["riesgo", "En riesgo"], ["vencido", "Vencidos"], ["inactivo", "Inactivos"]].map(([k, l]) => `<button data-f="${k}">${l} (${count(k)})</button>`).join("")}</div>
+      <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>ID</th><th>Nombre</th><th>Estado</th><th>Coach</th><th>Plan / vencimiento</th><th>Próximo check</th><th>Acciones</th></tr></thead><tbody data-rows></tbody></table></div>`;
     $("[data-q]", el).oninput = (e) => { S.cq = e.target.value; draw(); };
-    $$("[data-f]", el).forEach((b) => (b.onclick = () => { S.cf = b.dataset.f; $$("[data-f]", el).forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
-    $("[data-new]", el).onclick = () => newMemberDialog(S);
-    $("[data-csv]", el).onclick = () => csv("clientes", ["ID", "Nombre", "Celular", "Estado", "Plan", "Vigencia", "Visitas", "Ultima visita", "Alta"],
-      all.map((m) => [m.id, m.name, m.phone, effectiveStatus(m), m.plan, m.paidUntil ? fmtDate(m.paidUntil) : "", m.visits || 0, m.lastVisit ? fmtDate(m.lastVisit) : "", fmtDate(m.createdAt)]));
+    $$("[data-f]", el).forEach((b) => (b.onclick = () => { S.cf = b.dataset.f; draw(); }));
+    $("[data-coach]", el)?.addEventListener("change", (e) => { S.cc = e.target.value; draw(); });
+    $("[data-new]", el)?.addEventListener("click", () => newMemberDialog(S));
+    $("[data-csv]", el).onclick = () => csv("clientes", ["ID", "Nombre", "Celular", "Estado", "Coach", "Plan", "Vence", "Próximo check", "Alta"],
+      all.map((m) => [m.id, m.name, m.phone, CLIENT_STATUS[cls.get(m.id)], m.coachName || "", m.plan || m.service || "", paidUntilKey(m) || "", m.uid ? nextCheckKey(m) : "", fmtDate(m.createdAt)]));
     draw();
   },
 
@@ -629,26 +549,30 @@ const SECTIONS = {
     const id = String(arg || "").split("/")[0];
     const tabFromHash = location.hash.split("/")[4];
     const m = S.members.get(id);
-    if (!m) { el.innerHTML = `<div class="card center muted">Cliente no encontrado. <a href="#/admin/clientes" class="link">Volver</a></div>`; return; }
-    const st = effectiveStatus(m);
+    if (!m) { el.innerHTML = `<div class="card center muted">Cliente no encontrado o no asignado a ti. <a href="#/admin/clientes" class="link">Volver</a></div>`; return; }
+    const st = classify(m);
     const age = ageOf(m);
     const hero = `
         <a href="#/admin/clientes" class="icon-btn sm" aria-label="Volver a clientes">${icon("back")}</a>
-        <div class="avatar lg">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc(m.name[0])}</div>
-        <div class="grow"><h2>${esc(m.name)}</h2><p class="muted"><span class="mono">${esc(m.id)}</span> · ${esc(m.phone)}${age != null ? ` · ${age} años` : ""}${m.sex ? ` · ${m.sex === "F" ? "Mujer" : "Hombre"}` : ""}${m.height ? ` · ${m.height} cm` : ""}${m.goal ? ` · ${esc(m.goal)}` : ""}</p>
-          <p class="muted small">${esc(m.service || "")}${m.service ? " · " : ""}${m.visits || 0} visitas · ${m.uid ? "Cuenta activa" : "Sin contraseña aún"}</p></div>
-        ${statusChip(st)}`;
-    // En actualizaciones automáticas solo se refresca el encabezado para no borrar lo que el coach está capturando
+        <div class="avatar lg">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc((m.name || "?")[0])}</div>
+        <div class="grow"><h2>${esc(m.name)}</h2><p class="muted"><span class="mono">${esc(m.id)}</span> · ${esc(m.phone || "")}${age != null ? ` · ${age} años` : ""}${m.goal ? ` · ${esc(m.goal)}` : ""}</p>
+          <p class="muted small">${m.coachName ? `Coach: ${esc(m.coachName)}` : "Sin coach asignado"} · ${esc(m.plan || m.service || "Sin plan")}${m.paidUntil ? ` hasta ${fmtDate(m.paidUntil)}` : ""} · ${m.uid ? "Cuenta activa" : "Sin activar"}</p></div>
+        <div class="row gap-s">${statusBadge(st)}${m.phone ? `<a class="btn btn-metal sm" target="_blank" rel="noopener" href="${waLink(m.phone, `Hola ${firstName(m)} 👋`)}">${icon("whatsapp")} WhatsApp</a>` : ""}</div>`;
+    // En actualizaciones automáticas solo se refresca el encabezado para no borrar lo que se está capturando
     if (soft && S.ctabFor === id && $("[data-ctab]", el)) { $(".client-hero", el).innerHTML = hero; return; }
-    S.ctab = tabFromHash || S.ctab || "datos";
-    if (S.ctabFor !== id) { S.ctab = tabFromHash || "datos"; S.ctabFor = id; }
+    const tabs = [["seguimiento", "Seguimiento"], ["datos", "Ficha"],
+      ...(can("checks.review") ? [["checks", "Checks"]] : []), ...(can("progress") ? [["progreso", "Progreso"]] : []),
+      ...(can("programs") ? [["dieta", "Dieta y metas"], ["diario", "Diario de comidas"], ["rutina", "Rutina"]] : []),
+      ...(can("finance") ? [["pagos", "Pagos"]] : [])];
+    const keys = tabs.map((t) => t[0]);
+    if (S.ctabFor !== id) { S.ctab = null; S.ctabFor = id; }
+    S.ctab = keys.includes(tabFromHash) ? tabFromHash : keys.includes(S.ctab) ? S.ctab : "seguimiento";
     el.innerHTML = `
       <div class="client-hero card reveal">${hero}</div>
-      <div class="seg scroll mt">${[["datos", "Ficha"], ["progreso", "Progreso"], ["dieta", "Dieta y metas"], ["diario", "Diario de comidas"], ["rutina", "Rutina"], ["pagos", "Pagos"], ["asistencias", "Asistencias"]].map(([k, l]) => `<button data-ct="${k}" class="${S.ctab === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="seg scroll mt">${tabs.map(([k, l]) => `<button data-ct="${k}" class="${S.ctab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div data-ctab class="mt"></div>`;
     $$("[data-ct]", el).forEach((b) => (b.onclick = () => { S.ctab = b.dataset.ct; history.replaceState(null, "", `#/admin/cliente/${id}/${S.ctab}`); $$("[data-ct]", el).forEach((x) => x.classList.toggle("on", x === b)); drawTab(); }));
-    if (!CTABS[S.ctab]) S.ctab = "datos";
-    // Cada dibujo lleva una ficha: si el coach cambia de pestaña antes de que cargue, la vieja no pisa a la nueva
+    // Cada dibujo lleva una ficha: si cambias de pestaña antes de que cargue, la vieja no pisa a la nueva
     const drawTab = async () => {
       const token = (S.tabToken = (S.tabToken || 0) + 1);
       const tmp = document.createElement("div");
@@ -663,97 +587,7 @@ const SECTIONS = {
 
   async progreso(el, S) { pickClient(el, S, "progreso", "Selecciona un cliente para ver o subir su progreso"); },
   async rutinas(el, S) { pickClient(el, S, "rutina", "Selecciona un cliente para asignar su rutina", "routine"); },
-  async dietas(el, S) { pickClient(el, S, "dieta", "Selecciona un cliente para asignar su dieta", "diet"); },
-
-  async chat(el, S, arg) {
-    const open = arg;
-    el.innerHTML = `<div class="chat-admin card reveal">
-      <div class="chat-list ${open ? "hide-m" : ""}">
-        <div class="input">${icon("search")}<input data-cs placeholder="Buscar cliente…"></div>
-        <div data-cl></div></div>
-      <div class="chat-thread ${open ? "" : "hide-m"}" data-th>${open ? "" : `<div class="center muted pad">Selecciona una conversación</div>`}</div></div>`;
-    const drawList = (q = "") => {
-      const withChat = new Set(S.chats.map((c) => c.id));
-      const extra = [...S.members.values()].filter((m) => !withChat.has(m.id) && q && m.name.toLowerCase().includes(q.toLowerCase())).map((m) => ({ id: m.id, name: m.name }));
-      const items = [...S.chats.filter((c) => !q || (c.name || "").toLowerCase().includes(q.toLowerCase())), ...extra];
-      $("[data-cl]", el).innerHTML = items.map((c) => `<a href="#/admin/chat/${esc(c.id)}" class="chat-item ${c.id === open ? "on" : ""}">
-        <div class="avatar sm">${esc((c.name || S.members.get(c.id)?.name || "?")[0])}</div>
-        <div class="grow"><b>${esc(c.name || S.members.get(c.id)?.name || c.id)}</b><small>${esc(c.lastMsg || "Nueva conversación")}</small></div>
-        ${c.unreadAdmin ? `<i class="badge">${Number(c.unreadAdmin) || 0}</i>` : `<small class="muted">${c.lastAt ? timeAgo(c.lastAt) : ""}</small>`}</a>`).join("") || `<p class="muted pad small">Aún no hay conversaciones. Busca un cliente para escribirle.</p>`;
-    };
-    $("[data-cs]", el).oninput = (e) => drawList(e.target.value);
-    drawList();
-    if (!open) return;
-    const m = S.members.get(open);
-    const th = $("[data-th]", el);
-    th.innerHTML = `<div class="thread-head"><a href="#/admin/chat" class="icon-btn sm only-m" aria-label="Volver a conversaciones">${icon("back")}</a><b>${esc(m?.name || open)}</b>
-      <a class="link small" href="#/admin/cliente/${open}">Ver perfil</a></div>
-      <div class="chat-msgs" data-msgs></div>
-      <form class="chat-form"><input name="t" placeholder="Escribe un mensaje…" autocomplete="off"><button class="icon-btn metal" aria-label="Enviar mensaje">${icon("send")}</button></form>`;
-    const box = $("[data-msgs]", th);
-    S.sub?.();
-    S.sub = onSnapshot(query(collection(db, "chats", open, "messages"), orderBy("at", "asc")), (snap) => {
-      box.innerHTML = snap.docs.map((d) => d.data()).map((x) => `<div class="msg ${x.from === "admin" ? "me" : ""}"><p>${esc(x.text)}</p><small>${timeAgo(x.at)}</small></div>`).join("") || `<p class="muted center pad">Sin mensajes</p>`;
-      box.scrollTop = box.scrollHeight;
-      setDoc(doc(db, "chats", open), { unreadAdmin: 0 }, { merge: true }).catch(() => {});
-    });
-    const f = $(".chat-form", th);
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const text = f.t.value.trim(); if (!text) return; f.t.value = "";
-      await addDoc(collection(db, "chats", open, "messages"), { from: "admin", text, at: serverTimestamp() });
-      await setDoc(doc(db, "chats", open), { memberId: open, name: m?.name || open, lastMsg: text, lastAt: serverTimestamp(), unreadMember: increment(1) }, { merge: true });
-      notify(open, "Mensaje de tu coach", text.slice(0, 120), "chat");
-    };
-  },
-
-  async reportes(el, S) {
-    S.rMonth ??= ymd().slice(0, 7);
-    const [y, mo] = S.rMonth.split("-").map(Number);
-    const prevKey = `${mo === 1 ? y - 1 : y}-${pad(mo === 1 ? 12 : mo - 1)}`;
-    el.innerHTML = `<div class="center pad"><span class="spinner"></span></div>`;
-    const pays = (await getDocs(query(collection(db, "payments"), where("date", ">=", prevKey + "-01"), where("date", "<=", S.rMonth + "-31")))).docs.map((d) => d.data());
-    const inMonth = (d, k) => d && d.startsWith(k);
-    const rev = (k) => pays.filter((p) => inMonth(p.date, k)).reduce((a, p) => a + Number(p.amount || 0), 0);
-    const res = (k) => S.reservations.filter((r) => inMonth(r.date, k) && r.status !== "cancelada");
-    const members = [...S.members.values()];
-    const newC = (k) => members.filter((m) => toDate(m.createdAt) && ymd(toDate(m.createdAt)).startsWith(k)).length;
-    const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : a ? 100 : 0);
-    const cur = { rev: rev(S.rMonth), res: res(S.rMonth).length, nc: newC(S.rMonth) };
-    const prv = { rev: rev(prevKey), res: res(prevKey).length, nc: newC(prevKey) };
-    const active = members.filter((m) => effectiveStatus(m) === "activo").length;
-    const days = new Date(y, mo, 0).getDate();
-    const byDay = Array.from({ length: days }, (_, i) => {
-      const k = `${S.rMonth}-${pad(i + 1)}`;
-      const v = pays.filter((p) => p.date === k).reduce((a, p) => a + Number(p.amount || 0), 0);
-      return { label: fmtDate(k), short: (i + 1) % 5 === 1 ? String(i + 1) : "", v, fmt: money(v) };
-    });
-    const byClass = CONFIG.classes.map((c) => ({ label: c.name, v: res(S.rMonth).filter((r) => r.className === c.name).length }));
-    const byHour = CONFIG.hours.map((h) => ({ label: fmtTime(h), short: fmtTime(h).replace(":00", ""), v: res(S.rMonth).filter((r) => r.time === h).length }));
-    const byMethod = {}; pays.filter((p) => inMonth(p.date, S.rMonth)).forEach((p) => (byMethod[p.method || "Otro"] = (byMethod[p.method || "Otro"] || 0) + Number(p.amount || 0)));
-    const top = members.slice().sort((a, b) => (b.visits || 0) - (a.visits || 0)).slice(0, 8);
-    const refs = {}; members.forEach((m) => m.referredBy && (refs[m.referredBy] = (refs[m.referredBy] || 0) + 1));
-    el.innerHTML = `
-      <div class="row between wrap gap"><h2 class="h2">Reporte de ${MONTHS[mo - 1]} ${y}</h2>
-        <div class="row gap-s"><input type="month" class="inp" data-m value="${S.rMonth}" aria-label="Mes del reporte"><button class="btn btn-ghost" data-csv>${icon("download")} Pagos CSV</button></div></div>
-      <div class="kpi-grid mt">
-        ${kpi("Ingresos", money(cur.rev), "money", "", pct(cur.rev, prv.rev))}
-        ${kpi("Clientes activos", active, "users")}
-        ${kpi("Reservas totales", cur.res, "calendar", "", pct(cur.res, prv.res))}
-        ${kpi("Nuevos clientes", cur.nc, "plus", "", pct(cur.nc, prv.nc))}
-      </div>
-      <div class="card mt reveal"><h3 class="h3">Ingresos por día</h3>${barChart(byDay)}</div>
-      <div class="grid2 mt">
-        <div class="card reveal"><h3 class="h3">Reservas por servicio</h3>${hbars(byClass)}</div>
-        <div class="card reveal"><h3 class="h3">Horarios más solicitados</h3>${barChart(byHour, { height: 140 })}</div>
-        <div class="card reveal"><h3 class="h3">Ingresos por método</h3>${hbars(Object.entries(byMethod).map(([k, v]) => ({ label: k, v, fmt: money(v) })))}</div>
-        <div class="card reveal"><h3 class="h3">Clientes más constantes</h3><div class="list">${top.map((m, i) => `<div class="li"><b class="mono">${i + 1}</b><a class="grow" href="#/admin/cliente/${m.id}">${esc(m.name)}</a><b>${m.visits || 0}</b></div>`).join("") || `<p class="muted">Sin datos</p>`}</div></div>
-        <div class="card reveal"><h3 class="h3">Estado de clientes</h3>${hbars(["activo", "inactivo", "bloqueado"].map((s) => ({ label: s[0].toUpperCase() + s.slice(1), v: members.filter((m) => effectiveStatus(m) === s).length })))}</div>
-        <div class="card reveal"><h3 class="h3">Top recomendadores</h3>${hbars(Object.entries(refs).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ({ label: k, v })))}</div>
-      </div>`;
-    $("[data-m]", el).onchange = (e) => { S.rMonth = e.target.value || ymd().slice(0, 7); SECTIONS.reportes(el, S).then(() => enhance(el)); };
-    $("[data-csv]", el).onclick = () => csv(`pagos-${S.rMonth}`, ["Fecha", "Cliente", "Concepto", "Método", "Monto"], pays.filter((p) => inMonth(p.date, S.rMonth)).map((p) => [p.date, p.name, p.concept, p.method, p.amount]));
-  },
+  async dietas(el, S) { pickClient(el, S, "dieta", "Selecciona un cliente para asignar su dieta (o usa Plantillas)", "diet"); },
 
   async ingresos(el, S) {
     S.iMonth ??= ymd().slice(0, 7);
@@ -784,7 +618,7 @@ const SECTIONS = {
         <p class="muted small">Llega como notificación a la app de cada socio.</p>
         <label class="field"><span>Título</span><input class="inp" name="t" maxlength="60" placeholder="Ej. Horario especial" required></label>
         <label class="field"><span>Mensaje</span><textarea class="inp" name="b" rows="4" maxlength="400" placeholder="Este lunes abrimos de 7 a 12…" required></textarea></label>
-        <label class="field"><span>Destinatarios</span><select class="inp" name="to"><option value="all">Todos los activos (${active.length})</option>${CONFIG.plans.map((p) => `<option value="plan:${esc(p.name)}">Plan: ${esc(p.name)}</option>`).join("")}</select></label>
+        <label class="field"><span>Destinatarios</span><select class="inp" name="to"><option value="all">Todos los activos (${active.length})</option>${SERVICES().map((p) => `<option value="plan:${esc(p.name)}">Servicio: ${esc(p.name)}</option>`).join("")}</select></label>
         <button class="btn btn-metal w100">${icon("send")} Enviar aviso</button></form>
       <div class="card reveal"><h3 class="h3">Mensajes rápidos por WhatsApp</h3><p class="muted small">Abre WhatsApp con el mensaje listo para cada cliente.</p>
         <div class="list" data-wa>${active.slice(0, 50).map((m) => `<div class="li"><span class="grow">${esc(m.name)}</span><a class="icon-btn sm" aria-label="Enviar por WhatsApp" target="_blank" rel="noopener" data-wa-to="${m.id}" href="#">${icon("whatsapp")}</a></div>`).join("")}</div></div></div>`;
@@ -797,7 +631,7 @@ const SECTIONS = {
       e.preventDefault();
       const t = f.t.value.trim(), b = f.b.value.trim(); if (!t || !b) return toast("Completa título y mensaje", "err");
       const to = f.to.value;
-      const targets = active.filter((m) => to === "all" || m.plan === to.slice(5));
+      const targets = active.filter((m) => to === "all" || m.plan === to.slice(5) || m.service === to.slice(5));
       if (!(await confirmDialog(`¿Enviar aviso a ${targets.length} socio(s)?`, "Enviar"))) return;
       const btn = $("button", f); setBusy(btn, true);
       for (let i = 0; i < targets.length; i += 400) {
@@ -813,7 +647,18 @@ const SECTIONS = {
   async config(el, S) {
     S.editing = true;
     const C = structuredClone(CONFIG);
-    const PRESETS = [["Espacio", "#000000", "#0c0d0f", "#e8e8e8", "#f4f4f4"], ["Tigre", "#060504", "#14110d", "#f0b44c", "#f6f1e8"], ["Plata", "#050505", "#121212", "#e9e9e9", "#f2f2f2"], ["Rojo", "#060505", "#141010", "#e04646", "#f4eeee"], ["Azul", "#04060a", "#0e131b", "#5aa2ff", "#eef3fb"], ["Verde", "#040705", "#0e1510", "#46d17d", "#eef7f1"]];
+    C.services = structuredClone(C.services?.length ? C.services : C.plans || []);
+    const A = automationCfg(C);
+    const PRESETS = [["Espacio", "#000000", "#0c0d0f", "#e8e8e8", "#f4f4f4"], ["Tigre", "#060504", "#14110d", "#f0b44c", "#f6f1e8"], ["Plata", "#050505", "#121212", "#e9e9e9", "#f2f2f2"], ["Azul", "#04060a", "#0e131b", "#5aa2ff", "#eef3fb"], ["Verde", "#040705", "#0e1510", "#46d17d", "#eef7f1"]];
+    const AUTO = [
+      ["checkEveryDays", "Días entre checks (por defecto)", "Cada cliente puede tener su propia frecuencia en su ficha."],
+      ["checkGraceDays", "Días de tolerancia para enviar el check", "Después se marca «Check no enviado»."],
+      ["reviewWithinDays", "Días para revisar un check recibido", ""],
+      ["programUpdateDays", "Actualizar programa cada (días)", "Si la dieta no se actualiza en ese tiempo, se crea un pendiente."],
+      ["renewNoticeDays", "Avisar renovación con (días de anticipación)", ""],
+      ["riskNoCheckDays", "En riesgo si no envía check en (días)", ""],
+      ["riskInactiveDays", "En riesgo si no abre la app en (días)", ""],
+    ];
     el.innerHTML = `
     <form class="config" data-f>
       <div class="grid2">
@@ -821,49 +666,40 @@ const SECTIONS = {
           <div class="row gap"><img class="cfg-logo" data-logo-prev src="${esc(C.logo)}" alt=""><div class="stack grow">
             <label class="btn btn-ghost">${icon("camera")} Cambiar logo<input type="file" accept="image/*" data-logo-file hidden></label>
             <button type="button" class="btn btn-text sm" data-logo-reset>Restaurar logo original</button></div></div>
-          <label class="field"><span>Nombre del gym</span><input class="inp" name="gymName" value="${esc(C.gymName)}"></label>
+          <label class="field"><span>Nombre</span><input class="inp" name="gymName" value="${esc(C.gymName)}"></label>
           <label class="field"><span>Eslogan</span><input class="inp" name="slogan" value="${esc(C.slogan)}"></label>
           <label class="field"><span>Frase</span><input class="inp" name="quote" value="${esc(C.quote)}"></label>
-          <div class="field"><span>Imagen de portada (inicio)</span>
+          <div class="field"><span>Foto de portada (opcional)</span>
             <div class="row gap"><img class="cfg-cover" data-cover-prev src="${esc(C.cover || "assets/tigre.png")}" alt=""><div class="stack grow">
               <label class="btn btn-ghost">${icon("camera")} Cambiar portada<input type="file" accept="image/*" data-cover-file hidden></label>
-              <button type="button" class="btn btn-text sm" data-cover-reset>Quitar foto (usar fondo de estrellas)</button>
-              <p class="muted small">Opcional. Se muestra en blanco y negro detrás del inicio. Horizontal o vertical.</p></div></div></div>
+              <button type="button" class="btn btn-text sm" data-cover-reset>Quitar foto (usar fondo de estrellas)</button></div></div></div>
         </div>
         <div class="card reveal"><h3 class="h3">Contacto y redes</h3>
-          <label class="field"><span>WhatsApp del coach (con lada, ej. 528711234567)</span><input class="inp" name="whatsapp" value="${esc(C.whatsapp)}"></label>
+          <label class="field"><span>WhatsApp principal (con lada, ej. 5218711234567)</span><input class="inp" name="whatsapp" value="${esc(C.whatsapp)}"></label>
+          <p class="muted small">Es el botón «Quiero unirme» de la portada y el contacto de los clientes sin coach asignado.</p>
           <label class="field"><span>Teléfono visible</span><input class="inp" name="phone" value="${esc(C.phone)}"></label>
           <label class="field"><span>Ubicación (se ve en el inicio)</span><input class="inp" name="location" value="${esc(C.location || "")}" placeholder="Ciudad, Estado"></label>
-          <label class="field"><span>Enlace de Google Maps <em>(opcional)</em></span><input class="inp" name="mapsUrl" value="${esc(C.mapsUrl || "")}" placeholder="https://maps.app.goo.gl/…"></label>
-          ${["instagram", "tiktok", "youtube", "facebook"].map((k) => `<label class="field"><span>${k[0].toUpperCase() + k.slice(1)}</span><div class="input">${icon(k)}<input name="l_${k}" value="${esc(C.links[k] || "")}" placeholder="https://… (vacío = oculto)"></div></label>`).join("")}
+          ${["instagram", "tiktok", "youtube", "facebook"].map((k) => `<label class="field"><span>${k[0].toUpperCase() + k.slice(1)}</span><div class="input">${icon(k)}<input name="l_${k}" value="${esc(C.links?.[k] || "")}" placeholder="https://… (vacío = oculto)"></div></label>`).join("")}
         </div>
+        <div class="card reveal"><h3 class="h3">Servicios y precios</h3><div data-services></div>
+          <button type="button" class="btn btn-ghost sm" data-add-svc>${icon("plus")} Agregar servicio</button>
+          <p class="muted small mt-s">Nombre · precio · días de vigencia. Se usan al registrar pagos, en la ficha y en los reportes.</p></div>
+        <div class="card reveal"><h3 class="h3">Automatizaciones</h3>
+          <p class="muted small">Con estos criterios se crean solos los pendientes del equipo (checks, revisiones, programas, renovaciones y clientes en riesgo).</p>
+          <div class="grid2">${AUTO.map(([k, l, help]) => `<label class="field"><span>${l}</span><input class="inp" type="number" min="1" max="365" name="a_${k}" value="${A[k]}">${help ? `<small class="muted">${help}</small>` : ""}</label>`).join("")}</div></div>
         <div class="card reveal"><h3 class="h3">Colores</h3>
           <div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-preset='${JSON.stringify(p.slice(1))}' style="--a:${p[3]};--b:${p[1]}"><i></i>${p[0]}</button>`).join("")}</div>
           <div class="grid2 mt-s">${[["bg", "Fondo"], ["surface", "Tarjetas"], ["accent", "Acento / botones"], ["text", "Texto"]].map(([k, l]) => `<label class="field color"><span>${l}</span><input type="color" name="c_${k}" value="${esc(C.colors[k])}"></label>`).join("")}</div>
         </div>
-        <div class="card reveal"><h3 class="h3">Horarios</h3>
-          <label class="field"><span>Horas disponibles (separadas por coma, formato 24h)</span><input class="inp mono" name="hours" value="${esc(C.hours.join(", "))}"></label>
-          <div class="field"><span>Días cerrados</span><div class="days-pick">${DAYS.map((d, i) => `<label class="check"><input type="checkbox" name="cd" value="${i}" ${C.closedDays.includes(i) ? "checked" : ""}><span></span>${d.slice(0, 3)}</label>`).join("")}</div></div>
-          <label class="field"><span>Bloqueo automático por defecto para nuevos clientes (días, 0 = nunca)</span><input class="inp" type="number" min="0" name="autoBlockDefault" value="${esc(C.autoBlockDefault)}"></label>
-        </div>
-        <div class="card reveal"><h3 class="h3">Servicios y cupo</h3><div data-classes></div><button type="button" class="btn btn-ghost sm" data-add-class>${icon("plus")} Agregar servicio</button></div>
-        <div class="card reveal"><h3 class="h3">Planes y precios</h3><div data-plans></div><button type="button" class="btn btn-ghost sm" data-add-plan>${icon("plus")} Agregar plan</button></div>
-        <div class="card reveal wallet-cfg" data-wallet-cfg><h3 class="h3">Wallet (pases de reserva)</h3><div class="center pad"><span class="spinner"></span></div></div>
       </div>
-      <div class="save-bar"><button type="button" class="btn btn-ghost" data-pw>${icon("lock")} Cambiar contraseña admin</button><button class="btn btn-metal lg">${icon("check")} Guardar cambios</button></div>
+      <div class="save-bar"><button type="button" class="btn btn-ghost" data-pw>${icon("lock")} Cambiar mi contraseña</button><button class="btn btn-metal lg">${icon("check")} Guardar cambios</button></div>
     </form>`;
     const f = $("[data-f]", el);
-    const rowsCls = () => { $("[data-classes]", el).innerHTML = C.classes.map((c, i) => `<div class="row gap-s mb-s"><input class="inp grow" data-cn="${i}" value="${esc(c.name)}" placeholder="Servicio"><input class="inp" style="width:90px" type="number" min="1" data-cc="${i}" value="${c.capacity}" title="Cupo"><button type="button" class="icon-btn sm danger" data-cd="${i}" aria-label="Quitar servicio">${icon("trash")}</button></div>`).join("");
-      $$("[data-cd]", el).forEach((b) => (b.onclick = () => { sync(); C.classes.splice(+b.dataset.cd, 1); rowsCls(); })); };
-    const rowsPlans = () => { $("[data-plans]", el).innerHTML = C.plans.map((p, i) => `<div class="row gap-s mb-s"><input class="inp grow" data-pn="${i}" value="${esc(p.name)}" placeholder="Plan"><input class="inp" style="width:90px" type="number" min="0" data-pp="${i}" value="${p.price}" title="Precio"><input class="inp" style="width:80px" type="number" min="0" data-pd="${i}" value="${p.days ?? 30}" title="Días de vigencia"><button type="button" class="icon-btn sm danger" data-pdel="${i}" aria-label="Quitar plan">${icon("trash")}</button></div>`).join("") + `<p class="muted small">Nombre · precio · días de vigencia</p>`;
-      $$("[data-pdel]", el).forEach((b) => (b.onclick = () => { sync(); C.plans.splice(+b.dataset.pdel, 1); rowsPlans(); })); };
-    const sync = () => {
-      C.classes = C.classes.map((c, i) => ({ name: $(`[data-cn="${i}"]`, el)?.value.trim() || c.name, capacity: Number($(`[data-cc="${i}"]`, el)?.value) || 1 }));
-      C.plans = C.plans.map((p, i) => ({ name: $(`[data-pn="${i}"]`, el)?.value.trim() || p.name, price: Number($(`[data-pp="${i}"]`, el)?.value) || 0, days: Number($(`[data-pd="${i}"]`, el)?.value) || 0 }));
-    };
-    rowsCls(); rowsPlans();
-    $("[data-add-class]", el).onclick = () => { sync(); C.classes.push({ name: "Nuevo servicio", capacity: 5 }); rowsCls(); };
-    $("[data-add-plan]", el).onclick = () => { sync(); C.plans.push({ name: "Nuevo plan", price: 0, days: 30 }); rowsPlans(); };
+    const rows = () => { $("[data-services]", el).innerHTML = C.services.map((p, i) => `<div class="row gap-s mb-s"><input class="inp grow" data-pn="${i}" value="${esc(p.name)}" placeholder="Servicio" aria-label="Nombre del servicio"><input class="inp" style="width:96px" type="number" min="0" data-pp="${i}" value="${p.price}" aria-label="Precio"><input class="inp" style="width:80px" type="number" min="0" data-pd="${i}" value="${p.days ?? 30}" aria-label="Días de vigencia"><button type="button" class="icon-btn sm danger" data-pdel="${i}" aria-label="Quitar servicio">${icon("trash")}</button></div>`).join("");
+      $$("[data-pdel]", el).forEach((b) => (b.onclick = () => { sync(); C.services.splice(+b.dataset.pdel, 1); rows(); })); };
+    const sync = () => { C.services = C.services.map((p, i) => ({ name: $(`[data-pn="${i}"]`, el)?.value.trim() || p.name, price: Number($(`[data-pp="${i}"]`, el)?.value) || 0, days: Number($(`[data-pd="${i}"]`, el)?.value) || 0 })); };
+    rows();
+    $("[data-add-svc]", el).onclick = () => { sync(); C.services.push({ name: "Nuevo servicio", price: 0, days: 30 }); rows(); };
     $$("[data-preset]", el).forEach((b) => (b.onclick = () => { const [bg, s, a, t] = JSON.parse(b.dataset.preset); f.c_bg.value = bg; f.c_surface.value = s; f.c_accent.value = a; f.c_text.value = t; preview(); }));
     const preview = () => { const r = document.documentElement.style; r.setProperty("--bg", f.c_bg.value); r.setProperty("--surface", f.c_surface.value); r.setProperty("--accent", f.c_accent.value); r.setProperty("--text", f.c_text.value); };
     $$("input[type=color]", f).forEach((i) => (i.oninput = preview));
@@ -872,23 +708,21 @@ const SECTIONS = {
     $("[data-cover-file]", el).onchange = async (e) => { const file = e.target.files[0]; if (!file) return; C.cover = await compressImage(file, 1600, 0.8); $("[data-cover-prev]", el).src = C.cover; };
     $("[data-cover-reset]", el).onclick = () => { C.cover = ""; $("[data-cover-prev]", el).src = "assets/tigre.png"; };
     $("[data-pw]", el).onclick = () => changePasswordDialog();
-    mountWalletConfig($("[data-wallet-cfg]", el));
     f.onsubmit = async (e) => {
       e.preventDefault(); sync();
-      const hours = f.hours.value.split(/[,\s]+/).map((h) => h.trim()).filter((h) => /^\d{1,2}:\d{2}$/.test(h)).map((h) => h.padStart(5, "0")).sort();
-      if (!hours.length) return toast("Agrega al menos una hora válida (ej. 07:00)", "err");
+      const services = C.services.filter((p) => p.name);
+      if (!services.length) return toast("Agrega al menos un servicio", "err");
+      const automation = Object.fromEntries(AUTO.map(([k]) => [k, Math.max(1, Math.min(365, Number(f[`a_${k}`].value) || AUTOMATION_DEFAULTS[k]))]));
       const data = {
         gymName: f.gymName.value.trim() || "Team Aguilar", slogan: f.slogan.value.trim(), quote: f.quote.value.trim(), logo: C.logo,
-        whatsapp: cleanPhone(f.whatsapp.value), phone: f.phone.value.trim(), location: f.location.value.trim(), mapsUrl: f.mapsUrl.value.trim(), cover: C.cover,
+        whatsapp: cleanPhone(f.whatsapp.value), phone: f.phone.value.trim(), location: f.location.value.trim(), cover: C.cover || "",
         links: Object.fromEntries(["instagram", "tiktok", "youtube", "facebook"].map((k) => [k, f[`l_${k}`].value.trim()])),
         colors: { bg: f.c_bg.value, surface: f.c_surface.value, accent: f.c_accent.value, text: f.c_text.value },
-        hours, closedDays: $$("input[name=cd]:checked", f).map((i) => Number(i.value)),
-        classes: C.classes.filter((c) => c.name), plans: C.plans.filter((p) => p.name), autoBlockDefault: Number(f.autoBlockDefault.value) || 0, servicesVersion: 2,
-        updatedAt: serverTimestamp(),
+        services, plans: services, automation, version: 3, updatedAt: serverTimestamp(),
       };
       const btn = $(".save-bar .btn-metal", f); setBusy(btn, true, "Guardando…");
       try { await setDoc(doc(db, "config", "app"), data); setConfig(data); toast("Configuración guardada"); }
-      catch (err) { console.error(err); toast(err.code === "invalid-argument" ? "El logo es muy pesado, usa una imagen más pequeña" : "No se pudo guardar", "err"); }
+      catch (err) { console.error(err); toast(err.code === "invalid-argument" ? "El logo o la portada pesan demasiado, usa una imagen más pequeña" : err.code === "permission-denied" ? "Solo el director cambia la configuración" : "No se pudo guardar", "err"); }
       setBusy(btn, false);
     };
   },
@@ -904,24 +738,28 @@ const CTABS = {
       <div class="stack">
         <div class="card reveal"><h3 class="h3">Estado de la cuenta</h3>
           <p class="muted small">${m.statusReason ? esc(m.statusReason) + " · " : ""}${m.lastVisit ? `Última visita ${timeAgo(m.lastVisit)}` : ""}</p>
-          <div class="seg mt-s">${["activo", "inactivo", "bloqueado"].map((s) => `<button type="button" data-st="${s}" class="${st === s ? "on" : ""}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}</div>
-          <button class="btn btn-ghost w100 mt" data-att>${icon("check")} Dar asistencia ahora</button></div>
-        <div class="card reveal"><h3 class="h3">Acceso a la app</h3>
+          ${can("tasks.all") ? `<div class="seg mt-s">${[["activo", "Activo"], ["inactivo", "Baja / inactivo"], ["bloqueado", "Bloqueado"]].map(([s, l]) => `<button type="button" data-st="${s}" class="${st === s ? "on" : ""}">${l}</button>`).join("")}</div>
+          <p class="muted small mt-s">Inactivo o bloqueado: el cliente no puede entrar a la app.</p>` : `<p>${statusChip(st)}</p>`}</div>
+        ${can("tasks.all") ? `<div class="card reveal"><h3 class="h3">Acceso a la app</h3>
           <p class="muted small">${m.uid ? "El cliente ya creó su contraseña." : "Aún no crea su contraseña."}</p>
           ${m.uid ? "" : `<button type="button" class="btn btn-ghost w100" data-resend>${icon("whatsapp")} Reenviar ID y código por WhatsApp</button>`}
-          <button class="btn btn-ghost w100 mt-s" data-reset>${icon("refresh")} Restablecer contraseña</button></div>
+          <button class="btn btn-ghost w100 mt-s" data-reset>${icon("refresh")} Restablecer contraseña</button></div>` : ""}
         <div class="card reveal"><h3 class="h3">Foto de perfil</h3><div class="row gap"><div class="avatar lg">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc(m.name[0])}</div>
           <label class="btn btn-ghost">${icon("camera")} Subir<input type="file" accept="image/*" data-av hidden></label></div></div>
-        <div class="card danger-zone reveal"><h3 class="h3">Zona de riesgo</h3><button class="btn btn-ghost danger w100" data-del>${icon("trash")} Eliminar cliente definitivamente</button></div>
+        ${can("members.delete") ? `<div class="card danger-zone reveal"><h3 class="h3">Zona de riesgo</h3><button class="btn btn-ghost danger w100" data-del>${icon("trash")} Eliminar cliente definitivamente</button></div>` : ""}
       </div></div>`;
     const f = $("[data-f]", c); bindMemberForm(f);
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const d = readMemberForm(f);
-      if (d.name.length < 3 || d.phone.length < 10) return toast("Nombre y celular son obligatorios", "err");
+      const all = readMemberForm(f);
+      if (all.name.length < 3 || all.phone.length < 10) return toast("Nombre y celular son obligatorios", "err");
+      const same = (a, b) => (a ?? "") === (b ?? "") || (a == null && b === "") || (a === "" && b == null);
+      const d = Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, m[k])));
+      if (!can("tasks.all")) ["plan", "coachId", "coachName", "coachPhone", "paidUntil", "status", "uid"].forEach((k) => delete d[k]);
+      if (!Object.keys(d).length) return toast("Sin cambios");
       const btn = $("[data-submit]", f); setBusy(btn, true, "Guardando…");
       try { await updateDoc(doc(db, "members", m.id), d); toast("Ficha guardada"); }
-      catch (err) { console.error(err); toast("No se pudo guardar", "err"); }
+      catch (err) { console.error(err); toast(err.code === "permission-denied" ? "Tu rol no puede cambiar algunos de estos datos" : "No se pudo guardar", "err"); }
       setBusy(btn, false);
     };
     // El estado se lee al momento (la ficha no se redibuja en actualizaciones automáticas)
@@ -933,11 +771,7 @@ const CTABS = {
       if (!(await confirmDialog(s === "activo" ? `¿Reactivar a ${m.name}?` : `¿Marcar a ${m.name} como ${s}? No podrá entrar a la app.`, "Confirmar"))) return;
       await setStatus(m, s, s === "activo" ? "" : "Manual por el coach"); markSeg(s); toast("Estado actualizado");
     }));
-    $("[data-att]", c).onclick = async () => {
-      if (liveStatus() !== "activo") { await setStatus(m, "activo"); markSeg("activo"); }
-      await registerAttendance(m); toast("Asistencia registrada");
-    };
-    $("[data-reset]", c).onclick = async () => {
+    $("[data-reset]", c)?.addEventListener("click", async () => {
       if (!(await confirmDialog(`¿Restablecer el acceso de ${m.name}? Deberá crear una nueva contraseña con su mismo ID.`, "Restablecer"))) return;
       const w = window.open("", "_blank");
       try {
@@ -947,10 +781,10 @@ const CTABS = {
         const url = waLink(m.phone, `Hola ${m.name.split(" ")[0]}, restablecí tu acceso a la app de ${CONFIG.gymName}.\nTu ID sigue siendo *${m.id}*.\nTu nuevo código de activación: *${fmtAct(code)}*\nCrea tu nueva contraseña aquí: ${appUrl()}#/team/crear`);
         if (w) w.location.href = url; else location.href = url;
       } catch (err) { w?.close(); console.error(err); toast("No se pudo restablecer", "err"); }
-    };
+    });
     $("[data-resend]", c)?.addEventListener("click", () => sendWelcome(m));
     $("[data-av]", c).onchange = async (e) => { const file = e.target.files[0]; if (!file) return; await updateDoc(doc(db, "members", m.id), { avatar: await compressImage(file, 240, 0.8) }); toast("Foto actualizada"); };
-    $("[data-del]", c).onclick = async () => {
+    if ($("[data-del]", c)) $("[data-del]", c).onclick = async () => {
       if (!(await confirmDialog(`¿Eliminar a ${m.name} (${m.id}) y todo su historial? Esta acción no se puede deshacer.`, "Eliminar"))) return;
       try { await deleteMember(m); toast("Cliente eliminado"); location.hash = "#/admin/clientes"; } catch (err) { console.error(err); toast("No se pudo eliminar", "err"); }
     };
@@ -1167,13 +1001,73 @@ const CTABS = {
     $("[data-add]", c).onclick = () => paymentDialog(S, m, () => CTABS.pagos(c, S, S.members.get(m.id) || m).then(() => enhance(c)));
   },
 
-  async asistencias(c, S, m) {
-    const list = (await getDocs(collection(db, "members", m.id, "attendance"))).docs.map((d) => d.data()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const byMonth = {};
-    list.forEach((a) => { const k = (a.date || "").slice(0, 7); byMonth[k] = (byMonth[k] || 0) + 1; });
-    const months = Object.keys(byMonth).sort().slice(-6);
-    c.innerHTML = `<div class="grid2"><div class="card reveal"><h3 class="h3">Asistencias por mes</h3>${barChart(months.map((k) => ({ label: `${MONTHS[+k.slice(5) - 1]} ${k.slice(0, 4)}`, short: MONTHS[+k.slice(5) - 1].slice(0, 3), v: byMonth[k] })), { height: 140 })}</div>
-      <div class="card reveal"><h3 class="h3">Historial (${list.length})</h3><div class="list scroll-y">${list.slice(0, 100).map((a) => `<div class="li"><span class="grow">${fmtDate(a.date)}</span><small class="muted">${esc(a.note || "")}</small></div>`).join("") || `<p class="muted">Sin asistencias</p>`}</div></div></div>`;
+  checks: async (c, S, m) => (await import("../checks.js")).mountCoachChecks(c, S, m),
+
+  async seguimiento(c, S, m) {
+    const today = todayKey(), a = automationCfg();
+    const st = classify(m), why = riskReasons(m), paid = paidUntilKey(m), next = nextCheckKey(m);
+    const open = (S.tasks || []).filter((t) => t.memberId === m.id).sort((x, y) => (x.due || "").localeCompare(y.due || ""));
+    const coaches = (S.staff || []).filter((x) => (x.role === "coach" || x.role === "admin") && x.active !== false);
+    c.innerHTML = `<div class="grid-side">
+      <div class="stack">
+        <div class="card reveal"><div class="row between wrap gap"><h3 class="h3">Estado</h3>${statusBadge(st)}</div>
+          ${why.length ? `<p class="small txt-warn">${esc(why.join(" · "))}</p>` : ""}
+          <div class="kv"><span>Próximo check</span><b class="${next < today ? "txt-err" : ""}">${m.uid ? fmtDate(next) : "Cuando active su cuenta"}</b></div>
+          <div class="kv"><span>Frecuencia</span><b>cada ${checkEvery(m)} días</b></div>
+          <div class="kv"><span>Último check</span><b>${m.lastCheckAt ? fmtDate(m.lastCheckAt) : "—"}</b></div>
+          <div class="kv"><span>Vencimiento</span><b class="${paid && paid < today ? "txt-err" : paid && daysBetween(today, paid) <= a.renewNoticeDays ? "txt-warn" : ""}">${paid ? fmtDate(paid) : "—"}</b></div>
+          <div class="kv"><span>Plan</span><b>${esc(m.plan || m.service || "—")}</b></div>
+          <div class="kv"><span>Última vez en la app</span><b>${m.lastSeen ? timeAgo(m.lastSeen) : "—"}</b></div>
+          ${m.phone ? `<a class="btn btn-metal w100 mt" target="_blank" rel="noopener" href="${waLink(m.phone, `Hola ${firstName(m)} 👋`)}">${icon("whatsapp")} Escribir por WhatsApp</a>` : ""}</div>
+        ${can("assign") ? `<div class="card reveal"><h3 class="h3">Coach asignado</h3>
+          <select class="inp" data-coach aria-label="Coach asignado"><option value="">— Sin asignar —</option>${coaches.map((x) => `<option value="${esc(x.uid)}" ${m.coachId === x.uid ? "selected" : ""}>${esc(x.name)} · ${esc(ROLES[x.role] || x.role)}</option>`).join("")}</select>
+          <p class="muted small mt-s">El coach verá a este cliente, sus checks y sus pendientes.</p></div>` : ""}
+        <div class="card reveal"><div class="row between"><h3 class="h3">Pendientes (${open.length})</h3><button class="btn btn-ghost sm" data-ntask>${icon("plus")} Tarea</button></div>
+          <div data-open>${open.length ? `<div class="tasks">${open.map((t) => taskRowHTML(t, { showMember: false })).join("")}</div>` : `<p class="muted small">Sin pendientes.</p>`}</div></div>
+      </div>
+      <div class="card reveal"><div class="row between wrap gap"><h3 class="h3">Historial de seguimiento</h3><button class="btn btn-ghost sm" data-note>${icon("edit")} Agregar nota</button></div>
+        <div data-hist><div class="center pad"><span class="spinner"></span></div></div></div>
+    </div>`;
+    bindTaskRows($("[data-open]", c), open);
+    $("[data-ntask]", c).onclick = () => taskDialog(S, { memberId: m.id });
+    $("[data-coach]", c)?.addEventListener("change", async (e) => {
+      const x = coaches.find((y) => y.uid === e.target.value);
+      try {
+        await updateDoc(doc(db, "members", m.id), { coachId: x?.uid || null, coachName: x?.name || "", coachPhone: x?.phone || "" });
+        // Los pendientes abiertos del cliente pasan al nuevo coach
+        const b = writeBatch(db); let n = 0;
+        (S.tasks || []).filter((t) => t.memberId === m.id && t.status === "pendiente").forEach((t) => {
+          const toCoach = t.assignedRole === "coach" || (t.auto && ["check", "check_late", "check_review", "program", "risk"].includes(t.type));
+          b.update(doc(db, "tasks", t.id), { coachId: x?.uid || null, ...(toCoach ? { assignedTo: x?.uid || null, assignedName: x?.name || "", assignedRole: x ? "coach" : "admin" } : {}) }); n++;
+        });
+        if (n) await b.commit();
+        toast(x ? `Asignado a ${x.name}` : "Sin coach asignado");
+      } catch (err) { console.error(err); toast("No se pudo asignar", "err"); }
+    });
+    $("[data-note]", c).onclick = () => {
+      const d = modal(`<h3 class="h3">Nota de seguimiento</h3><form class="form"><textarea class="inp" name="t" rows="4" maxlength="800" placeholder="Ej. Hablé con ella, retoma el plan el lunes." required></textarea><button class="btn btn-metal w100 mt">${icon("check")} Guardar nota</button></form>`);
+      $("form", d.el).onsubmit = async (e) => {
+        e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
+        try {
+          // Se guarda como tarea ya hecha: así aparece en el historial del cliente y del equipo
+          const ref = await addDoc(collection(db, "tasks"), { type: "nota", title: "Nota de seguimiento", memberId: m.id, memberName: m.name, coachId: m.coachId || null,
+            assignedTo: ME.uid, assignedRole: ME.role, assignedName: ME.name, due: today, status: "pendiente", auto: false, note: t, createdAt: serverTimestamp(), createdBy: ME.uid, createdByName: ME.name });
+          await updateDoc(ref, { status: "hecha", doneAt: serverTimestamp(), doneBy: ME.uid, doneByName: ME.name });
+          toast("Nota guardada"); d.close(); CTABS.seguimiento(c, S, S.members.get(m.id) || m).then(() => enhance(c));
+        } catch (err) { console.error(err); toast("No se pudo guardar", "err"); }
+      };
+    };
+    // Historial: tareas hechas + checks, en una sola línea de tiempo
+    const [done, checks] = await Promise.all([
+      loadDoneTasks(S, m.id),
+      getDocs(collection(db, "members", m.id, "checks")).then((x) => x.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => []),
+    ]);
+    const items = [
+      ...done.map((t) => ({ at: toDate(t.doneAt) || toDate(t.createdAt), html: `<b>${t.type === "nota" ? icon("edit") + " Nota" : icon("check") + " " + esc(t.title || TASK_TYPES[t.type] || "Tarea")}</b><small>${t.note ? esc(t.note) + " · " : ""}${esc(t.doneByName || "")}</small>` })),
+      ...checks.map((k) => ({ at: toDate(k.createdAt) || (k.date ? parseYmd(k.date) : null), html: `<b>${icon("calendar")} Check enviado${k.status === "revisado" ? " · revisado" : " · por revisar"}</b><small>${k.weight ? k.weight + " kg · " : ""}${k.coachNote ? "Coach: " + esc(k.coachNote) : esc(k.comment || "")}</small>` })),
+    ].filter((x) => x.at).sort((x, y) => y.at - x.at);
+    const box = $("[data-hist]", c); if (!box) return;
+    box.innerHTML = items.length ? `<div class="timeline">${items.slice(0, 80).map((x) => `<div class="tl"><span class="tl-date">${fmtDate(x.at)}</span><div>${x.html}</div></div>`).join("")}</div>` : `<p class="muted small">Aún no hay historial. Aquí aparecerán los checks, las tareas completadas y las notas.</p>`;
   },
 };
 
@@ -1341,8 +1235,8 @@ function paymentDialog(S, member, onSaved) {
   const d = modal(`<h3 class="h3">Registrar pago</h3>
     <form class="form" novalidate>
       <label class="field"><span>Cliente</span>${member ? `<input class="inp" value="${esc(member.name)} (${member.id})" readonly>` : `<input class="inp" list="ml" name="who" placeholder="Nombre o ID (vacío = pago general)"><datalist id="ml">${members.map((m) => `<option value="${esc(m.id)} — ${esc(m.name)}">`).join("")}</datalist>`}</label>
-      <label class="field"><span>Concepto</span><select class="inp" name="concept">${CONFIG.plans.map((p) => `<option data-price="${p.price}" data-days="${p.days || 0}">${esc(p.name)}</option>`).join("")}<option data-price="" data-days="0">Otro</option></select></label>
-      <div class="grid2"><label class="field"><span>Monto</span><input class="inp" type="number" min="0" step="0.01" name="amount" value="${CONFIG.plans[0]?.price || ""}"></label>
+      <label class="field"><span>Concepto</span><select class="inp" name="concept">${SERVICES().map((p) => `<option data-price="${p.price}" data-days="${p.days || 0}" ${member && (member.service === p.name || member.plan === p.name) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}<option data-price="" data-days="0">Otro</option></select></label>
+      <div class="grid2"><label class="field"><span>Monto</span><input class="inp" type="number" min="0" step="0.01" name="amount" value="${(SERVICES().find((p) => member && (member.service === p.name || member.plan === p.name)) || SERVICES()[0])?.price || ""}"></label>
       <label class="field"><span>Método</span><select class="inp" name="method"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label></div>
       <div class="grid2"><label class="field"><span>Fecha</span><input class="inp" type="date" name="date" value="${ymd()}"></label>
       <label class="field"><span>Nota</span><input class="inp" name="note"></label></div>
@@ -1359,13 +1253,16 @@ function paymentDialog(S, member, onSaved) {
     const opt = f.concept.selectedOptions[0];
     const btn = $("button", f); setBusy(btn, true);
     try {
-      await addDoc(collection(db, "payments"), { memberId: m?.id || null, name: m?.name || (f.who?.value.trim() || "Pago general"), concept: f.concept.value, amount, method: f.method.value, date: f.date.value || ymd(), note: f.note.value.trim(), createdAt: serverTimestamp() });
+      // Primera vez que paga = nueva contratación; las siguientes = renovación (para los reportes)
+      let kind = null;
+      if (m) { const prev = await getDocs(query(collection(db, "payments"), where("memberId", "==", m.id), limit(1))).catch(() => null); kind = prev && !prev.empty ? "renovacion" : "nueva"; }
+      await addDoc(collection(db, "payments"), { memberId: m?.id || null, name: m?.name || (f.who?.value.trim() || "Pago general"), concept: f.concept.value, service: f.concept.value, kind, coachId: m?.coachId || null, amount, method: f.method.value, date: f.date.value || ymd(), note: f.note.value.trim(), createdAt: serverTimestamp(), createdBy: ME.uid });
       const days = Number(opt.dataset.days || 0);
       if (m && f.extend.checked && days > 0) {
         const cur = toDate(m.paidUntil);
         const base = cur && cur > new Date() ? cur : new Date();
         const until = new Date(base.getTime() + days * 864e5);
-        await updateDoc(doc(db, "members", m.id), { paidUntil: Timestamp.fromDate(until), plan: f.concept.value });
+        await updateDoc(doc(db, "members", m.id), { paidUntil: Timestamp.fromDate(until), plan: f.concept.value, service: m.service || f.concept.value });
         notify(m.id, "Pago registrado", `Gracias por tu pago de ${money(amount)}. Tu ${f.concept.value} está vigente hasta ${fmtDate(until)}.`, "pago");
       }
       toast("Pago registrado"); d.close(); onSaved?.();
@@ -1388,141 +1285,4 @@ function csv(name, head, rows) {
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const blob = new Blob(["﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${name}.csv`; a.click();
-}
-
-/* ---------- Confirmación de asistencia ---------- */
-// Citas de la mañana que no confirmaron antes de la hora límite: se libera el lugar
-async function releaseSweep(S) {
-  let released = 0;
-  for (const r of S.reservations.filter((x) => shouldRelease(x))) {
-    try { if (await releaseReservation(r)) released++; } catch (e) { console.warn("release", e); }
-  }
-  if (released) toast(`${released} cita(s) liberada(s) por no confirmar asistencia`, "info");
-}
-function attChip(r) {
-  if (r.status === "cancelada" && r.cancelReason === "Sin confirmación") return `<span class="chip-mini err block-chip">Liberada: no confirmó</span>`;
-  if (!["pendiente", "confirmada"].includes(r.status)) return "";
-  if (r.attendanceConfirmed) return `<span class="chip-mini att block-chip">✓ Asistencia confirmada</span>`;
-  if (needsConfirmation(r)) return `<span class="chip-mini warn block-chip">Esperando confirmación</span>`;
-  return "";
-}
-
-/** Libera una cita no confirmada (misma lógica que la Cloud Function) */
-async function releaseReservation(r) {
-  const ok = await runTransaction(db, async (tx) => {
-    const rRef = doc(db, "reservations", r.id);
-    const cur = await tx.get(rRef);
-    if (!cur.exists() || !shouldRelease({ id: r.id, ...cur.data() })) return false;
-    const sRef = doc(db, "slots", slotId(r.date, r.className, r.time));
-    const s = await tx.get(sRef);
-    if (s.exists() && s.data().n > 0) tx.update(sRef, { n: s.data().n - 1 });
-    tx.update(rRef, { status: "cancelada", cancelReason: "Sin confirmación", cancelledAt: serverTimestamp() });
-    return true;
-  });
-  if (ok && r.memberId) notify(r.memberId, "Cita liberada", `Tu cita de ${r.className} (${fmtDate(r.date)} ${fmtTime(r.time)}) se liberó porque no confirmaste asistencia.`, "reserva");
-  return ok;
-}
-
-/* ---------- Mantenimiento automático de datos (al abrir el panel) ---------- */
-// 1) Recalcula los cupos de hoy en adelante según las reservas activas (quita lugares "fantasma")
-// 2) Borra accesos (logins) de socios que ya no existen
-async function healData(S) {
-  try {
-    const today = ymd();
-    // Orden importante: primero los cupos, después las reservas. Si alguien reserva entre ambas lecturas,
-    // su cupo cambia y la transacción de abajo lo detecta y no lo toca (evita sobrecupo).
-    const slots = await getDocs(query(collection(db, "slots"), where("date", ">=", today)));
-    const res = await getDocs(query(collection(db, "reservations"), where("date", ">=", today)));
-    const want = {};
-    res.docs.map((d) => d.data()).filter((r) => ["pendiente", "confirmada"].includes(r.status))
-      .forEach((r) => { const id = slotId(r.date, r.className, r.time); want[id] = (want[id] || 0) + 1; });
-    let fixed = 0;
-    for (const d of slots.docs) {
-      const n = want[d.id] || 0, seen = d.data().n ?? -1;
-      if (seen === n) continue;
-      const done = await runTransaction(db, async (tx) => {
-        const cur = await tx.get(d.ref);
-        if (!cur.exists() || (cur.data().n ?? -1) !== seen) return false; // cambió mientras tanto
-        n ? tx.update(d.ref, { n }) : tx.delete(d.ref);
-        return true;
-      }).catch(() => false);
-      if (done) fixed++;
-    }
-    const logins = await getDocs(collection(db, "logins"));
-    let orphans = 0;
-    for (const d of logins.docs) if (!S.members.has(d.id)) { await deleteDoc(d.ref); orphans++; }
-    if (fixed || orphans) console.info(`Mantenimiento: ${fixed} cupo(s) corregido(s), ${orphans} acceso(s) huérfano(s) eliminados`);
-  } catch (e) { console.warn("healData", e); }
-}
-
-/* ---------- Configuración de Apple Wallet / Google Wallet (se guarda en /private/wallet, solo admin) ---------- */
-async function mountWalletConfig(box) {
-  const w = (await getDoc(doc(db, "private", "wallet")).catch(() => null))?.data() || {};
-  const appleOk = !!(w.applePassTypeId && w.appleTeamId && w.appleCert && w.appleKey && w.appleWwdr);
-  const chip = (ok) => (ok ? `<span class="chip-mini ok">Activo</span>` : `<span class="chip-mini warn">Sin configurar</span>`);
-  box.innerHTML = `<h3 class="h3">Wallet (pases de reserva)</h3>
-    <p class="muted small">Para que el cliente agregue su reserva a la cartera del teléfono.</p>
-    <div class="wcfg-sec"><div class="row between"><b>Google Wallet</b>${chip(w.googleIssuerId)}</div>
-      <label class="field"><span>ID del emisor (Issuer ID)</span><input class="inp mono" data-gid value="${esc(w.googleIssuerId || "")}" placeholder="3388000000022…" inputmode="numeric"></label>
-      <details class="small muted"><summary>Cómo obtenerlo</summary><ol class="tips">
-        <li>Entra a <b>pay.google.com/business/console</b> con tu cuenta de Google y crea tu cuenta de emisor de <b>Google Wallet API</b>.</li>
-        <li>Copia el <b>Issuer ID</b> (número largo) y pégalo aquí.</li>
-        <li>En esa consola → <b>Usuarios</b> → invita a <span class="mono">wallet-signer@ssas-pos.iam.gserviceaccount.com</span> como <b>Desarrollador</b>.</li>
-        <li>Mientras Google revisa tu cuenta, el pase solo funciona para tus cuentas de prueba; pide «Acceso de publicación» para que funcione para todos.</li></ol></details></div>
-    <div class="wcfg-sec"><div class="row between"><b>Apple Wallet</b>${chip(appleOk)}</div>
-      <div class="grid2"><label class="field"><span>Pass Type ID</span><input class="inp mono" data-ptid value="${esc(w.applePassTypeId || "")}" placeholder="pass.com.teamaguilar.reserva"></label>
-        <label class="field"><span>Team ID</span><input class="inp mono" data-team value="${esc(w.appleTeamId || "")}" placeholder="ABCDE12345"></label></div>
-      <label class="field"><span>Certificado del pase (.p12) ${w.appleCert ? "· ✓ cargado" : ""}</span><input type="file" accept=".p12,.pfx" class="inp" data-p12></label>
-      <label class="field"><span>Contraseña del .p12</span><input type="password" class="inp" data-p12pass autocomplete="off"></label>
-      <label class="field"><span>Certificado WWDR de Apple (.cer, G4) ${w.appleWwdr ? "· ✓ cargado" : ""}</span><input type="file" accept=".cer,.pem,.crt" class="inp" data-wwdr></label>
-      <details class="small muted"><summary>Cómo obtenerlos (requiere Apple Developer, $99 USD/año)</summary><ol class="tips">
-        <li>En <b>developer.apple.com</b> → Certificates, IDs &amp; Profiles → <b>Identifiers</b> → «+» → <b>Pass Type IDs</b> (ej. pass.com.teamaguilar.reserva).</li>
-        <li>Abre ese Pass Type ID → <b>Create Certificate</b> → sigue los pasos y descarga el certificado.</li>
-        <li>En una Mac, ábrelo con Llavero → clic derecho → <b>Exportar</b> como <b>.p12</b> con contraseña. Sube aquí ese .p12.</li>
-        <li>Descarga <b>Apple WWDR G4</b> en apple.com/certificateauthority y súbelo aquí.</li>
-        <li>Tu <b>Team ID</b> está en developer.apple.com → Membership.</li></ol></details></div>
-    <button type="button" class="btn btn-metal w100" data-wsave>${icon("check")} Guardar Wallet</button>`;
-  const readFile = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsArrayBuffer(f); });
-  const toPem = (der, label) => {
-    let bin = ""; new Uint8Array(der).forEach((b) => (bin += String.fromCharCode(b)));
-    return `-----BEGIN ${label}-----\n${btoa(bin).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----\n`;
-  };
-  box.querySelector("[data-wsave]").onclick = async (e) => {
-    const btn = e.currentTarget; setBusy(btn, true, "Guardando…");
-    const data = {};
-    try {
-      data.googleIssuerId = box.querySelector("[data-gid]").value.replace(/\D/g, "");
-      data.applePassTypeId = box.querySelector("[data-ptid]").value.trim();
-      data.appleTeamId = box.querySelector("[data-team]").value.trim().toUpperCase();
-      const p12 = box.querySelector("[data-p12]").files[0];
-      if (p12) {
-        // Convierte el .p12 (certificado + llave) a PEM aquí mismo, en el navegador
-        await new Promise((ok, bad) => { if (window.forge) return ok(); const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js"; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
-        const F = window.forge;
-        const bin = F.util.binary.raw.encode(new Uint8Array(await readFile(p12)));
-        const pkcs12 = F.pkcs12.pkcs12FromAsn1(F.asn1.fromDer(bin), box.querySelector("[data-p12pass]").value || "");
-        const cert = pkcs12.getBags({ bagType: F.pki.oids.certBag })[F.pki.oids.certBag]?.[0]?.cert;
-        const keyBag = pkcs12.getBags({ bagType: F.pki.oids.pkcs8ShroudedKeyBag })[F.pki.oids.pkcs8ShroudedKeyBag]?.[0]
-          || pkcs12.getBags({ bagType: F.pki.oids.keyBag })[F.pki.oids.keyBag]?.[0];
-        if (!cert || !keyBag?.key) throw new Error("El .p12 no trae certificado y llave");
-        data.appleCert = F.pki.certificateToPem(cert);
-        data.appleKey = F.pki.privateKeyToPem(keyBag.key);
-        data.appleKeyPass = "";
-        // El certificado trae el Pass Type ID (UID) y el Team ID (OU): se llenan solos si faltan
-        const uid = cert.subject.getField({ type: "0.9.2342.19200300.100.1.1" })?.value, ou = cert.subject.getField("OU")?.value;
-        if (uid && !data.applePassTypeId) data.applePassTypeId = uid;
-        if (ou && !data.appleTeamId) data.appleTeamId = ou;
-      }
-      const wwdr = box.querySelector("[data-wwdr]").files[0];
-      if (wwdr) {
-        const buf = await readFile(wwdr); const txt = new TextDecoder().decode(buf);
-        data.appleWwdr = txt.includes("BEGIN CERTIFICATE") ? txt : toPem(buf, "CERTIFICATE");
-      }
-      await setDoc(doc(db, "private", "wallet"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
-      toast("Wallet guardado"); mountWalletConfig(box);
-    } catch (err) {
-      console.error(err); setBusy(btn, false);
-      toast(/password|MAC|Invalid/i.test(err.message || "") ? "Contraseña del .p12 incorrecta" : err.message || "No se pudo guardar", "err");
-    }
-  };
 }

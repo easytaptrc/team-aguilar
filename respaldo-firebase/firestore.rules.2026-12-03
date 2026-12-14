@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && (request.auth.token.email == 'aguilar@teamaguilar.app'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    function memberDoc(id) { return get(/databases/$(database)/documents/members/$(id)); }
+    function isOwner(id) { return signedIn() && exists(/databases/$(database)/documents/members/$(id)) && memberDoc(id).data.uid == request.auth.uid; }
+    // Correo interno del socio: <id>-<versión>@teamaguilar.app
+    function loginEmailOk(id) {
+      return signedIn() && request.auth.token.email ==
+        id.lower() + '-' + string(get(/databases/$(database)/documents/logins/$(id)).data.v) + '@teamaguilar.app';
+    }
+    function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    // ID del socio a partir de su correo interno (ta1001-1@… → TA1001)
+    function emailId() { return request.auth.token.email.split('@')[0].split('-')[0].upper(); }
+
+    match /admins/{uid} { allow read, write: if isAdmin(); }
+
+    // Configuración visible para todos (logo, colores, redes, clases, horarios)
+    match /config/{doc} { allow read: if true; allow write: if isAdmin(); }
+    match /counters/{doc} { allow read, write: if isAdmin(); }
+    match /templates/{doc} { allow read, write: if isAdmin(); }
+    match /announcements/{doc} { allow read, write: if isAdmin(); }
+    match /payments/{doc} { allow read, write: if isAdmin(); }
+    // Catálogo de alimentos del coach: lo leen los socios con sesión; solo el coach lo modifica
+    match /foods/{doc} { allow read: if signedIn(); allow write: if isAdmin(); }
+    // Datos privados del servidor (certificados de Wallet): solo el admin; nunca públicos
+    match /private/{doc} { allow read, write: if isAdmin(); }
+    // Código de activación de cada socio: solo el coach lo lee; las reglas lo comparan al activar la cuenta
+    match /activations/{id} { allow read, write: if isAdmin(); }
+    function actOk(id) {
+      return exists(/databases/$(database)/documents/activations/$(id))
+        && request.resource.data.act == get(/databases/$(database)/documents/activations/$(id)).data.code;
+    }
+
+    // Datos públicos mínimos para el inicio de sesión por ID
+    match /logins/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      // Se marca "claimed" solo después de ligar la ficha (con el código de activación correcto)
+      allow update: if loginEmailOk(id) && resource.data.claimed == false && onlyKeys(['claimed']) && request.resource.data.claimed == true
+        && memberDoc(id).data.uid == request.auth.uid;
+    }
+
+    match /members/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // El socio reclama su ID al crear su contraseña (requiere el código de activación que le envió el coach)
+        || (loginEmailOk(id) && resource.data.uid == null && onlyKeys(['uid', 'activatedAt', 'act'])
+            && request.resource.data.uid == request.auth.uid && actOk(id))
+        // El socio SOLO puede cambiar su foto de perfil y sus datos de contacto (y su última conexión)
+        || (signedIn() && resource.data.uid == request.auth.uid && memberProfileOk());
+
+      // Progreso, fotos, dieta, rutina y asistencias: el socio solo lee; únicamente el coach modifica
+      match /{sub}/{docId} {
+        allow read: if isAdmin() || isOwner(id);
+        allow write: if isAdmin();
+      }
+      // Diario de alimentación: el socio registra lo que come; el comentario del coach solo lo escribe el coach
+      match /foodlog/{day} {
+        allow create: if isOwner(id) && foodlogOk(day, request.resource.data)
+          && !("coachNote" in request.resource.data) && !("coachAt" in request.resource.data);
+        allow update: if isOwner(id) && foodlogOk(day, request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["coachNote", "coachAt"]);
+      }
+      // Alimentos propios del socio (etiquetas / códigos de barras)
+      match /myfoods/{f} {
+        allow create, update: if isOwner(id) && myFoodOk(request.resource.data);
+        allow delete: if isOwner(id);
+      }
+    }
+    function foodlogOk(day, d) {
+      return day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && d.date == day
+        && d.keys().hasOnly(["date", "items", "water", "note", "updatedAt", "coachNote", "coachAt"])
+        && d.items is list && d.items.size() <= 150
+        && (!("water" in d) || (d.water is number && d.water >= 0 && d.water <= 20000))
+        && (!("note" in d) || (d.note is string && d.note.size() <= 600));
+    }
+    function myFoodOk(d) {
+      return d.keys().hasOnly(["name", "brand", "barcode", "kcal", "p", "c", "f", "cat", "portions", "at"])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.kcal is number && d.kcal >= 0 && d.kcal <= 1000
+        && (!("portions" in d) || (d.portions is list && d.portions.size() <= 10));
+    }
+    function memberProfileOk() {
+      let d = request.resource.data;
+      return onlyKeys(['avatar', 'email', 'phone', 'emergencyName', 'emergencyPhone', 'lastSeen', 'profileUpdatedAt'])
+        && (!('avatar' in d) || (d.avatar is string && d.avatar.size() < 400000
+            && d.avatar.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')))
+        && (!('email' in d) || (d.email is string && d.email.size() < 120))
+        && (!('phone' in d) || (d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 15))
+        && (!('emergencyName' in d) || (d.emergencyName is string && d.emergencyName.size() < 80))
+        && (!('emergencyPhone' in d) || (d.emergencyPhone is string && d.emergencyPhone.size() <= 15));
+    }
+
+    match /chats/{id} {
+      allow read: if isAdmin() || isOwner(id);
+      // El socio solo escribe los campos del resumen del chat, con sus tipos
+      allow create, update: if isAdmin() || (isOwner(id) && chatOk(request.resource.data));
+      allow delete: if isAdmin();
+      match /messages/{msg} {
+        allow read: if isAdmin() || isOwner(id);
+        allow create: if isAdmin() || (isOwner(id) && request.resource.data.from == 'member' && request.resource.data.text is string && request.resource.data.text.size() <= 1000);
+        allow update, delete: if isAdmin();
+      }
+    }
+    function chatOk(d) {
+      return d.keys().hasOnly(['memberId', 'name', 'lastMsg', 'lastAt', 'unreadAdmin', 'unreadMember'])
+        && (!('unreadAdmin' in d) || d.unreadAdmin is int)
+        && (!('unreadMember' in d) || d.unreadMember is int)
+        && (!('lastMsg' in d) || (d.lastMsg is string && d.lastMsg.size() <= 1000))
+        && (!('name' in d) || (d.name is string && d.name.size() < 100));
+    }
+
+    // Reservas: cualquiera puede crear (formulario público) con campos y formatos válidos;
+    // solo el admin y el dueño las leen
+    function resOk(code, d) {
+      return code.matches('TA-[A-Z0-9]{6}') && d.code == code
+        && d.keys().hasOnly(['code', 'type', 'memberId', 'name', 'phone', 'referredBy', 'className', 'date', 'time', 'goal', 'status',
+                             'birth', 'age', 'email', 'emergencyPhone', 'skipConfirm', 'pushToken', 'createdAt'])
+        && d.name is string && d.name.size() > 2 && d.name.size() < 80
+        && d.phone is string && d.phone.matches('[0-9]{10,15}')
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.time is string && d.time.matches('[0-9]{2}:[0-9]{2}')
+        && d.className is string && d.className.size() < 60
+        && (!('age' in d) || d.age == null || d.age is int)
+        && (!('referredBy' in d) || (d.referredBy is string && d.referredBy.size() < 80))
+        && (!('goal' in d) || (d.goal is string && d.goal.size() < 500))
+        && (!('email' in d) || (d.email is string && d.email.size() < 120))
+        && (!('birth' in d) || (d.birth is string && d.birth.size() <= 10))
+        && (!('emergencyPhone' in d) || (d.emergencyPhone is string && d.emergencyPhone.size() <= 15))
+        && (!('pushToken' in d) || (d.pushToken is string && d.pushToken.size() < 400))
+        && (!('skipConfirm' in d) || d.skipConfirm is bool);
+    }
+    match /reservations/{code} {
+      allow read: if isAdmin() || (resource.data.memberId != null && isOwner(resource.data.memberId));
+      allow create: if isAdmin() || (resOk(code, request.resource.data)
+        && ((request.resource.data.type == 'nueva' && request.resource.data.memberId == null && request.resource.data.status == 'pendiente')
+            || (request.resource.data.type == 'team' && isOwner(request.resource.data.memberId)
+                && request.resource.data.status == 'confirmada' && memberDoc(request.resource.data.memberId).data.status == 'activo')));
+      allow update: if isAdmin()
+        || (resource.data.memberId != null && isOwner(resource.data.memberId) && onlyKeys(['status', 'cancelledAt']) && request.resource.data.status == 'cancelada')
+        // Quien tenga el código (pase / notificación) puede CONFIRMAR su asistencia; nada más
+        || (resource.data.status in ['pendiente', 'confirmada'] && onlyKeys(['attendanceConfirmed', 'confirmedAt'])
+            && request.resource.data.attendanceConfirmed == true && request.resource.data.confirmedAt is timestamp)
+        // Ligar el dispositivo (token de notificaciones) a su reserva
+        || (resource.data.status in ['pendiente', 'confirmada'] && onlyKeys(['pushToken'])
+            && request.resource.data.pushToken is string && request.resource.data.pushToken.size() < 400);
+      allow delete: if isAdmin();
+    }
+
+    // Cupos: un documento por fecha + servicio + hora { date, key, n, ref }.
+    // Solo se suma 1 lugar si en la MISMA transacción se crea la reserva "ref" de ese horario,
+    // y solo se resta 1 si en la misma transacción esa reserva pasa a "cancelada".
+    function resAfter(ref) { return getAfter(/databases/$(database)/documents/reservations/$(ref)); }
+    function resBefore(ref) { return get(/databases/$(database)/documents/reservations/$(ref)); }
+    function sameSlot(r, s) { return r.data.date == s.date && r.data.className + '__' + r.data.time == s.key; }
+    function bookedNow(s) {
+      return s.ref is string && s.ref.size() < 60
+        && !exists(/databases/$(database)/documents/reservations/$(s.ref))
+        && existsAfter(/databases/$(database)/documents/reservations/$(s.ref))
+        && sameSlot(resAfter(s.ref), s);
+    }
+    function cancelledNow(s) {
+      return s.ref is string && s.ref.size() < 60
+        && exists(/databases/$(database)/documents/reservations/$(s.ref))
+        && resBefore(s.ref).data.status in ['pendiente', 'confirmada']
+        && resAfter(s.ref).data.status == 'cancelada'
+        && sameSlot(resAfter(s.ref), s);
+    }
+    match /slots/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (request.resource.data.keys().hasOnly(['date', 'key', 'n', 'ref'])
+        && request.resource.data.date is string && request.resource.data.key is string && request.resource.data.n == 1
+        && bookedNow(request.resource.data));
+      allow update: if isAdmin() || (onlyKeys(['n', 'ref']) && request.resource.data.n is int && request.resource.data.n >= 0
+        && ((request.resource.data.n == resource.data.n + 1 && bookedNow(request.resource.data))
+          || (request.resource.data.n == resource.data.n - 1 && cancelledNow(request.resource.data))));
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{n} {
+      allow read: if isAdmin() || (signedIn() && resource.data.to != 'admin' && isOwner(resource.data.to));
+      allow create: if isAdmin()
+        || (request.resource.data.to == 'admin' && request.resource.data.title is string && request.resource.data.title.size() < 120
+            && request.resource.data.body is string && request.resource.data.body.size() < 400
+            && request.resource.data.keys().hasOnly(['to', 'title', 'body', 'type', 'link', 'read', 'at']));
+      allow update: if isAdmin() || (signedIn() && resource.data.to != 'admin' && isOwner(resource.data.to) && onlyKeys(['read']));
+      allow delete: if isAdmin();
+    }
+
+    match /tokens/{t} {
+      // El socio solo registra dispositivos para SU ficha (con su uid ligado), no para otro ID
+      allow create, update: if isAdmin()
+        || (signedIn() && request.resource.data.owner == 'member:' + emailId() && isOwner(emailId())
+            && request.resource.data.keys().hasOnly(['owner', 'at', 'platform']))
+        // Dispositivo sin cuenta (reservas públicas)
+        || (request.resource.data.owner == 'device' && request.resource.data.keys().hasOnly(['owner', 'at', 'platform']));
+      allow read, delete: if isAdmin();
+    }
+  }
+}

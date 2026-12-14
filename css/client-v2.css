@@ -1,0 +1,94 @@
+/* =========================================================
+   TEAM AGUILAR — App del cliente v2: «Hoy» (comidas del plan) y «Check»
+   Se carga después de theme.css. Monocromo, sin desbordes desde 320 px.
+   ========================================================= */
+
+/* ---------- Hoy ---------- */
+[data-hoy-body] { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+[data-hoy-body] > * { margin: 0; }
+.hoy-hero { display: flex; gap: 16px; align-items: center; }
+.hoy-hero .grow { display: grid; gap: 6px; }
+.hoy-count { font: 500 17px var(--display); letter-spacing: .04em; }
+.hoy-week-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hoy-week-line b { font-weight: 600; font-size: 14px; }
+.hoy-bar { flex: 1; min-width: 40px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.hoy-bar i { display: block; height: 100%; width: var(--w); background: #e8e8e8; border-radius: inherit; animation: growW .9s var(--ease) both; }
+.pct-ring .ring-txt b { font-size: clamp(20px, 5.5vw, 26px); }
+.pct-ring circle { stroke-width: 11; }
+
+.hoy-list { padding-top: 6px; padding-bottom: 6px; }
+.hoy-meal { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.hoy-meal:last-child { border-bottom: 0; }
+.hoy-check { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid var(--line-2);
+  background: transparent; color: transparent; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .15s; }
+.hoy-check .ic { width: 18px; height: 18px; stroke-width: 2.6; }
+.hoy-check:hover { border-color: #fff; }
+.hoy-check:active { transform: scale(.92); }
+.hoy-meal.on .hoy-check { background: #f2f2f2; border-color: #f2f2f2; color: #000; }
+.hoy-meal details { flex: 1; min-width: 0; }
+.hoy-meal summary { list-style: none; cursor: pointer; display: grid; gap: 2px; padding-top: 6px; }
+.hoy-meal summary::-webkit-details-marker { display: none; }
+.hoy-meal summary b { font: 600 13px var(--display); letter-spacing: .12em; text-transform: uppercase; overflow-wrap: anywhere; }
+.hoy-meal summary small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoy-meal details[open] summary small { display: none; }
+.hoy-meal details p { margin-top: 8px; color: #d6d7da; overflow-wrap: anywhere; }
+.hoy-meal.on summary b { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
+
+.hoy-next { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hoy-next .grow { display: grid; }
+.hoy-next b { overflow-wrap: anywhere; }
+.hoy-next .btn { flex: none; }
+
+.wbars.sm { height: 96px; }
+button.wbar { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.wbar.ok .wbar-col i { background: #f2f2f2; }
+.wbar.warn .wbar-col i { background: #a9abb0; }
+.wbar.err .wbar-col i { background: #5f6167; }
+
+/* ---------- Check ---------- */
+.ck-status { margin-bottom: 14px; }
+.ck-next { display: block; font: 500 20px var(--display); letter-spacing: .04em; }
+.ck-status .chip, .ck-home .chip, .ck-card .chip { white-space: normal; }
+.ck-home .grow { display: grid; gap: 4px; }
+.ck-home .btn { flex: none; }
+.ck-home small { color: inherit; }
+
+.ck-form .h3 { margin-bottom: 0; }
+.ck-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ck-inputs .field > span em { font-style: normal; font-size: 11px; }
+.ck-scale > span { display: flex; }
+.ck-scale > span b { font: 600 16px var(--display); min-width: 2ch; text-align: right; }
+.ck-scale input[type=range] { width: 100%; accent-color: #f2f2f2; margin: 4px 0 0; }
+.ck-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ck-slot { position: relative; min-width: 0; }
+.ck-pick { display: grid; justify-items: center; align-content: center; gap: 6px; aspect-ratio: 3 / 4; border: 1px dashed var(--line-2); border-radius: var(--r-s);
+  cursor: pointer; color: var(--muted); overflow: hidden; text-align: center; }
+.ck-pick:hover { border-color: #fff; color: #fff; }
+.ck-pick [data-prev] { display: grid; place-items: center; }
+.ck-pick [data-prev] .ic { width: 24px; height: 24px; }
+.ck-pick small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.ck-slot.on .ck-pick { border-style: solid; position: relative; }
+.ck-slot.on .ck-pick [data-prev] { position: absolute; inset: 0; }
+.ck-slot.on .ck-pick img { width: 100%; height: 100%; object-fit: cover; }
+.ck-slot.on .ck-pick small { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 4px 5px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.8)); }
+.ck-slot [data-rm] { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; background: rgba(0,0,0,.7); }
+
+.ck-card { display: grid; gap: 10px; }
+.ck-date { font: 600 13px var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.ck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 92px), 1fr)); gap: 8px; }
+.ck-m { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-s); min-width: 0; }
+.ck-m small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-m b { font-weight: 500; font-size: 15px; }
+.ck-d { margin-left: 6px; font-style: normal; font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+.ck-d.up::before { content: "▲ "; font-size: 8px; } .ck-d.down::before { content: "▼ "; font-size: 8px; }
+.ck-comment { padding: 10px 12px; border-left: 2px solid var(--line-2); color: #d6d7da; overflow-wrap: anywhere; }
+.ck-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ck-card .coach-note { margin-top: 0; padding: 12px; border: 1px solid var(--line-2); border-radius: var(--r-s); }
+.ck-card .coach-note p { overflow-wrap: anywhere; }
+
+/* ---------- Teléfonos muy angostos ---------- */
+@media (max-width: 360px) {
+  .hoy-hero { gap: 12px; }
+  .ck-inputs { grid-template-columns: minmax(0, 1fr); }
+  .kv { gap: 10px; } .kv b { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+}

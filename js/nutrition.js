@@ -185,6 +185,216 @@ export async function mountTodayCard(box, S) {
   } catch (e) { console.warn(e); box.remove(); }
 }
 
+/* ================= «Hoy»: comidas del plan marcadas como hechas ================= */
+// foodlog/{día}.done = { "<índice en plan/diet.meals>": true }, mealsTotal = comidas del plan ese día.
+// El % del día = marcadas / mealsTotal. Semana = promedio de 7 días (día sin registro = 0 %).
+
+/** Comidas del plan con su índice original (las vacías no cuentan) */
+export function planMeals(diet) {
+  return (Array.isArray(diet?.meals) ? diet.meals : []).map((m, i) => ({
+    i, name: String(m?.name || "").trim(), text: String(m?.text || "").trim(),
+  })).filter((m) => m.name || m.text).map((m) => ({ ...m, name: m.name || `Comida ${m.i + 1}` }));
+}
+/** Índices marcados como hechos */
+export const doneKeys = (log) => Object.entries(log?.done || {}).filter(([, v]) => v === true).map(([k]) => k);
+/** Total de comidas del día: hoy manda el plan actual; días pasados usan el total guardado ese día */
+export const mealsTotalFor = (log, planTotal, isToday) => (isToday ? planTotal || Number(log?.mealsTotal) || 0 : Number(log?.mealsTotal) || planTotal || 0);
+/** % de cumplimiento de un día (0–100). Sin registro o sin comidas = 0 */
+export function dayCompliance(log, total) {
+  if (!log || !total) return 0;
+  return Math.min(100, Math.round((doneKeys(log).length / total) * 100));
+}
+/** Promedio de los 7 días (los que faltan cuentan 0 %) */
+export const weekCompliance = (pcts) => Math.round(pcts.slice(0, 7).reduce((a, b) => a + (Number(b) || 0), 0) / 7);
+export const complianceClass = (pct) => (pct >= 80 ? "ok" : pct >= 50 ? "warn" : pct > 0 ? "err" : "");
+/** Las 7 claves AAAA-MM-DD que terminan en endKey */
+export const weekKeys = (endKey) => Array.from({ length: 7 }, (_, i) => { const d = parseYmd(endKey); d.setDate(d.getDate() - (6 - i)); return ymd(d); });
+
+/** Anillo de porcentaje (mismo estilo que el de calorías) */
+export function pctRingHTML(pct, { size = 128, sub = "hoy" } = {}) {
+  const R = 70, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+  return `<div class="ring pct-ring" style="--size:${size}px">
+    <svg viewBox="0 0 168 168" aria-hidden="true"><circle cx="84" cy="84" r="${R}" class="ring-bg"/>
+      <circle cx="84" cy="84" r="${R}" class="ring-fg" style="--dash:${(p * C).toFixed(1)};--c:${C.toFixed(1)}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>
+    <div class="ring-txt"><b>${Math.round(p * 100)}%</b><small>${esc(sub)}</small></div></div>`;
+}
+
+/** ¿Hay que crear `items` vacío al escribir este día? (las reglas exigen la lista). Solo si el servidor
+ *  confirmó que el día no la tiene: así nunca se borran alimentos registrados en otro dispositivo. */
+export const needsItems = (snap) => !snap.metadata.fromCache && !(snap.exists() && Array.isArray(snap.data().items));
+/** Escribe en el diario sin pisar lo demás (mergeFields: cada campo listado se reemplaza completo) */
+export async function writeFoodlog(id, date, patch, { addItems = false } = {}) {
+  const data = { date, ...patch, updatedAt: serverTimestamp() };
+  if (addItems) data.items = [];
+  // mergeFields reemplaza completo cada campo listado (así `done` pierde las comidas desmarcadas)
+  await setDoc(foodlogRef(id, date), data, { mergeFields: Object.keys(data) });
+}
+
+const dayLabel = (k) => {
+  const t = todayKey(), d = parseYmd(k);
+  if (k === t) return "Hoy";
+  const y = parseYmd(t); y.setDate(y.getDate() - 1);
+  return k === ymd(y) ? "Ayer" : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+};
+
+/** Lee los días de la semana que faltan en la caché (una sola vez cada uno) */
+async function fillWeek(id, keys, cache, noItems = new Set()) {
+  await Promise.all(keys.filter((k) => !cache.has(k)).map((k) =>
+    getDoc(foodlogRef(id, k)).then((s) => {
+      cache.set(k, s.exists() ? s.data() : null);
+      if (needsItems(s)) noItems.add(k);
+    }).catch(() => cache.set(k, null))));
+}
+
+/** Pantalla «Hoy»: checklist de las comidas del plan, % del día y de la semana, agua y comentario del coach.
+ *  Devuelve una función para dejar de escuchar. waHTML = botón de WhatsApp para el estado vacío. */
+export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
+  const t0 = todayKey();
+  const st = { date: /^\d{4}-\d{2}-\d{2}$/.test(startDate || "") && startDate <= t0 ? startDate : t0, log: null, unsub: null, wk: new Map(), open: new Set() };
+  el.innerHTML = `${back}
+    <div class="date-nav reveal"><button type="button" class="icon-btn sm" data-prev aria-label="Día anterior">${icon("back")}</button>
+      <label class="date-lbl"><b data-dlabel>Hoy</b><input type="date" data-dpick max="${t0}" aria-label="Elegir día"></label>
+      <button type="button" class="icon-btn sm" data-next aria-label="Día siguiente">${icon("chevron")}</button></div>
+    <div data-hoy-body><div class="center pad"><span class="spinner"></span></div></div>`;
+  const body = $("[data-hoy-body]", el);
+  const [dietSnap, tg] = await Promise.all([getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null), loadTargets(S).catch(() => ({ tgt: null }))]);
+  if (!body.isConnected) return () => {};
+  const diet = dietSnap?.data?.() || null;
+  const meals = planMeals(diet);
+  const waterGoal = Math.round((tg?.tgt?.water || 2.5) * 1000);
+
+  const isToday = () => st.date === todayKey();
+  const total = () => mealsTotalFor(st.log, meals.length, isToday());
+
+  const save = async (patch) => {
+    const prev = st.log;
+    st.log = { ...(st.log || { date: st.date }), ...patch };
+    draw();
+    const addItems = st.needItems; st.needItems = false;
+    try { await writeFoodlog(S.id, st.date, patch, { addItems }); }
+    catch (e) {
+      console.error(e);
+      toast(e.code === "permission-denied" ? "No se pudo guardar (permiso denegado)" : "Sin conexión: se guardará al reconectar", "err");
+      if (e.code === "permission-denied") { st.log = prev; st.needItems ||= addItems; draw(); }
+    }
+  };
+  const toggle = (i) => {
+    const done = {}; doneKeys(st.log).forEach((k) => (done[k] = true));
+    if (done[i]) delete done[i]; else done[i] = true;
+    save({ done, mealsTotal: total() || meals.length });
+  };
+
+  const listen = () => {
+    st.unsub?.();
+    body.innerHTML = `<div class="center pad"><span class="spinner"></span></div>`;
+    $("[data-dlabel]", el).textContent = dayLabel(st.date);
+    $("[data-dpick]", el).value = st.date;
+    $("[data-next]", el).disabled = st.date >= todayKey();
+    st.log = null; st.ready = false;
+    st.unsub = onSnapshot(foodlogRef(S.id, st.date), (snap) => {
+      st.log = snap.exists() ? snap.data() : null;
+      st.needItems = needsItems(snap);
+      st.wk.set(st.date, st.log);
+      st.ready = true;
+      draw();
+    }, (e) => { console.warn(e); st.ready = true; draw(); });
+  };
+  const go = (k) => { if (!k || k > todayKey()) return; st.date = k; history.replaceState(null, "", `#/app/hoy${k === todayKey() ? "" : "/" + k}`); listen(); };
+  const shift = (n) => { const d = parseYmd(st.date); d.setDate(d.getDate() + n); go(ymd(d)); };
+  $("[data-prev]", el).onclick = () => shift(-1);
+  $("[data-next]", el).onclick = () => shift(1);
+  $("[data-dpick]", el).onchange = (e) => go(e.target.value);
+
+  function draw() {
+    if (!st.ready || !body.isConnected) return;
+    const log = st.log || {};
+    const tot = total(), pct = dayCompliance(st.log, tot);
+    const done = new Set(doneKeys(log));
+    const water = Number(log.water) || 0;
+    const glasses = Math.max(6, Math.min(16, Math.ceil(waterGoal / 250)));
+    const firstLine = (s) => s.split("\n").find((l) => l.trim()) || "";
+    body.innerHTML = `${meals.length ? `
+      <div class="card hoy-hero reveal in">
+        ${pctRingHTML(pct, { size: 112, sub: isToday() ? "hoy" : "del día" })}
+        <div class="grow"><b class="hoy-count">${done.size > tot ? tot : done.size} de ${tot} comidas</b>
+          <small class="muted">${pct >= 100 ? "¡Día completo!" : isToday() ? "Toca cada comida cuando la hagas." : "Puedes corregir días pasados."}</small>
+          <div class="hoy-week-line" data-wline><small class="muted">Semana: …</small></div></div>
+      </div>
+      ${log.coachNote ? `<div class="card coach-note reveal in">${icon("chat")}<div><b>Comentario de tu coach</b><p class="pre">${esc(log.coachNote)}</p></div></div>` : ""}
+      <div class="card reveal in hoy-list">${meals.map((m) => `
+        <div class="hoy-meal ${done.has(String(m.i)) ? "on" : ""}">
+          <button type="button" class="hoy-check" data-toggle="${m.i}" aria-pressed="${done.has(String(m.i))}" aria-label="${done.has(String(m.i)) ? "Desmarcar" : "Marcar"} ${esc(m.name)}">${icon("check")}</button>
+          <details ${st.open.has(m.i) ? "open" : ""} data-det="${m.i}"><summary><b>${esc(m.name)}</b>${m.text ? `<small>${esc(firstLine(m.text))}</small>` : ""}</summary>
+            ${m.text ? `<p class="pre small">${esc(m.text)}</p>` : ""}</details>
+        </div>`).join("")}</div>`
+      : `<div class="card center reveal in"><p class="muted">${diet?.pdf ? "Tu dieta está en PDF: revísala en «Dieta». Cuando tu coach cargue tus comidas aquí podrás marcarlas." : "Tu coach aún no carga las comidas de tu plan."}</p>
+          ${diet?.pdf ? `<a class="btn btn-ghost w100 mt-s" href="#/app/dieta">${icon("apple")} Ver mi dieta</a>` : ""}<div class="mt-s">${waHTML}</div></div>`}
+      <a href="#/app/macros/${st.date}" class="card link-card accent reveal in">${icon("flame")}<span class="grow"><b>¿Comiste algo fuera del plan?</b><small>Regístralo en el contador de macros</small></span>${icon("chevron")}</a>
+      <div class="card water reveal in"><div class="row between"><h3 class="h3">${icon("drop")} Agua</h3><b>${(water / 1000).toFixed(2).replace(/\.?0+$/, "")} / ${(waterGoal / 1000).toFixed(1)} L</b></div>
+        <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button type="button" class="glass ${(i + 1) * 250 <= water ? "on" : ""}" data-g="${i + 1}" aria-label="${(i + 1) * 250} ml">${icon("drop")}</button>`).join("")}</div>
+        <p class="tiny muted">Cada vaso = 250 ml. Toca para marcar.</p></div>
+      ${meals.length ? `<div class="card reveal in" data-week><h3 class="h3">Últimos 7 días</h3><div class="center pad"><span class="spinner"></span></div></div>` : ""}`;
+    $$("[data-toggle]", body).forEach((b) => (b.onclick = () => toggle(b.dataset.toggle)));
+    $$("[data-det]", body).forEach((d) => (d.ontoggle = () => { const i = Number(d.dataset.det); d.open ? st.open.add(i) : st.open.delete(i); }));
+    $$("[data-g]", body).forEach((b) => (b.onclick = () => { const v = Number(b.dataset.g) * 250; save({ water: v === water ? v - 250 : v }); }));
+    if (meals.length) drawWeek();
+  }
+
+  async function drawWeek() {
+    const keys = weekKeys(st.date);
+    await fillWeek(S.id, keys, st.wk);
+    const box = $("[data-week]", body), line = $("[data-wline]", body);
+    if (!box?.isConnected) return;
+    const tk = todayKey();
+    const pcts = keys.map((k) => dayCompliance(k === st.date ? st.log : st.wk.get(k), mealsTotalFor(k === st.date ? st.log : st.wk.get(k), meals.length, k === tk)));
+    const avg = weekCompliance(pcts);
+    if (line) line.innerHTML = `<small class="muted">Semana</small> <b>${avg}%</b><span class="hoy-bar"><i style="--w:${avg}%"></i></span>`;
+    box.innerHTML = `<div class="row between"><h3 class="h3">Últimos 7 días</h3><span class="chip-mini ${complianceClass(avg)}">${avg}% semanal</span></div>
+      <div class="wbars sm">${keys.map((k, i) => `<button type="button" class="wbar ${complianceClass(pcts[i])} ${k === st.date ? "today" : ""}" data-day="${k}" title="${esc(fmtDate(k))}: ${pcts[i]}%" aria-label="${esc(fmtDate(k))}: ${pcts[i]}%">
+        <div class="wbar-col"><i style="--h:${pcts[i]}%"></i></div><span>${DAYS[parseYmd(k).getDay()].slice(0, 2)}</span></button>`).join("")}</div>
+      <p class="tiny muted mt-s">Los días sin marcar cuentan 0 %. Toca un día para verlo.</p>`;
+    $$("[data-day]", box).forEach((b) => (b.onclick = () => { if (b.dataset.day !== st.date) go(b.dataset.day); }));
+  }
+
+  listen();
+  return () => st.unsub?.();
+}
+
+/** Tarjeta compacta de «Hoy» para el inicio: % del día, semana y la siguiente comida por marcar */
+export async function mountHoyCard(box, S) {
+  try {
+    const t = todayKey(), keys = weekKeys(t), cache = new Map(), noItems = new Set();
+    const [dietSnap] = await Promise.all([getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null), fillWeek(S.id, keys, cache, noItems)]);
+    if (!box.isConnected) return;
+    const meals = planMeals(dietSnap?.data?.());
+    const draw = () => {
+      const log = cache.get(t);
+      const tot = mealsTotalFor(log, meals.length, true), pct = dayCompliance(log, tot);
+      const done = new Set(doneKeys(log));
+      const next = meals.find((m) => !done.has(String(m.i)));
+      const week = weekCompliance(keys.map((k) => dayCompliance(cache.get(k), mealsTotalFor(cache.get(k), meals.length, k === t))));
+      box.innerHTML = `<div class="row between"><h3 class="h3">Hoy</h3><a href="#/app/hoy" class="link small">Abrir</a></div>
+        ${meals.length ? `<div class="hoy-hero">${pctRingHTML(pct, { size: 92 })}
+          <div class="grow"><b class="hoy-count">${Math.min(done.size, tot)} de ${tot} comidas</b>
+            <div class="hoy-week-line"><small class="muted">Semana</small> <b>${week}%</b><span class="hoy-bar"><i style="--w:${week}%"></i></span></div></div></div>
+          ${next ? `<div class="hoy-next"><span class="grow"><small class="muted">Siguiente</small><b>${esc(next.name)}</b></span>
+            <button type="button" class="btn btn-metal" data-mark="${next.i}">${icon("check")} Hecha</button></div>` : `<p class="small center mt-s">${icon("check")} ¡Completaste todas tus comidas de hoy!</p>`}`
+        : `<p class="muted small">Cuando tu coach cargue las comidas de tu plan podrás marcarlas aquí.</p>`}`;
+      $("[data-mark]", box)?.addEventListener("click", async (e) => {
+        const i = e.currentTarget.dataset.mark, prev = cache.get(t);
+        const doneMap = {}; doneKeys(prev).forEach((k) => (doneMap[k] = true)); doneMap[i] = true;
+        const patch = { done: doneMap, mealsTotal: meals.length };
+        cache.set(t, { ...(prev || { date: t }), ...patch });
+        draw();
+        const addItems = noItems.delete(t);
+        try { await writeFoodlog(S.id, t, patch, { addItems }); }
+        catch (err) { console.error(err); cache.set(t, prev); if (addItems) noItems.add(t); draw(); toast("No se pudo guardar", "err"); }
+      });
+    };
+    draw();
+  } catch (e) { console.warn(e); box.remove(); }
+}
+
 const RECENT_KEY = (id) => `ta_recent_${id}`;
 const getRecent = (id) => { try { return JSON.parse(localStorage.getItem(RECENT_KEY(id)) || "[]"); } catch { return []; } };
 const pushRecent = (id, food, grams, unit, qty) => {

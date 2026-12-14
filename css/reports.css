@@ -1,0 +1,23 @@
+/* Reportes (js/reports.js) — se carga desde el propio módulo. Usa las clases base de styles.css/theme.css. */
+.rep { min-width: 0; }
+.rep-sub { margin: 4px 0 0; }
+.rep-filters .seg { margin-bottom: 12px; }
+.rep-f { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; }
+.rep-h { margin: 26px 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.rep .kpi-grid { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); }
+.rep .kpi { padding: 14px; min-width: 0; align-content: start; }
+.rep .kpi small { line-height: 1.3; }
+.rep .kpi b { font-size: 24px; overflow-wrap: anywhere; margin: 2px 0; }
+.rep .delta { font-weight: 500; font-size: 11.5px; line-height: 1.35; }
+.rep .delta.flat { color: var(--muted); }
+.rep .delta .muted { font-weight: 400; }
+.rep-info { font-size: 13px; color: var(--muted); }
+.rep-info summary { cursor: pointer; width: fit-content; }
+.rep-info ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 5px; line-height: 1.45; }
+.rep-info b { color: var(--text); font-weight: 600; }
+.rep-table td, .rep-table th { white-space: nowrap; }
+@media (max-width: 420px) {
+  .rep .kpi b { font-size: 20px; }
+  .rep .kpi { padding: 12px; }
+  .rep-table th, .rep-table td { padding: 8px 6px; }
+}

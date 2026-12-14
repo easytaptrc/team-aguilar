@@ -7,8 +7,6 @@ mountStars();
 
 const views = {
   home: () => import("./views/home.js"),
-  reserva: () => import("./views/reserva.js"),
-  pases: () => import("./views/pases.js"),
   team: () => import("./views/team.js"),
   client: () => import("./views/client.js"),
   admin: () => import("./views/admin.js"),
@@ -23,9 +21,8 @@ function parse() {
   const [a, b, c] = parts;
   // En la app nativa no hay portada: se abre directo en el Team
   if (!a) return IS_NATIVE ? { view: "team", mode: "login" } : { view: "home" };
-  if (a === "reserva") return { view: "reserva" };
-  if (a === "pases") return { view: "pases" };
-  if (a === "confirmar") return { view: "pases", confirm: decodeURIComponent(b || "") };
+  // Las reservas y pases ya no existen (coaching online): esos enlaces viejos llevan a la portada
+  if (["reserva", "pases", "confirmar"].includes(a)) return { view: "home" };
   if (a === "team") return { view: "team", mode: b === "crear" ? "crear" : "login" };
   if (a === "app") return { view: "client", section: b || "inicio", arg: c };
   if (a === "admin") return { view: "admin", section: b || "inicio", arg: c };
@@ -84,13 +81,3 @@ window.installApp = async () => {
   deferredInstall.prompt(); deferredInstall = null; window.__deferredInstall = null; document.body.classList.remove("can-install");
 };
 
-// Confirmación hecha desde el botón de la notificación: actualiza el pase guardado y quita la tarjeta
-navigator.serviceWorker?.addEventListener("message", (e) => {
-  if (e.data?.type !== "ta-confirmed") return;
-  try {
-    const list = JSON.parse(localStorage.getItem("ta_passes") || "[]");
-    list.forEach((p) => { if (p.code === e.data.code) p.attendanceConfirmed = true; });
-    localStorage.setItem("ta_passes", JSON.stringify(list));
-  } catch {}
-  document.querySelectorAll(`[data-confirm-code="${CSS.escape(e.data.code)}"]`).forEach((el) => el.remove());
-});

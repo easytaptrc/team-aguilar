@@ -1,0 +1,59 @@
+/* =========================================================
+   TEAM AGUILAR v2 — panel del equipo: pendientes, seguimiento, roles, plantillas
+   Mismo lenguaje del tema "espacio": negro, blancos y grises.
+   ========================================================= */
+.txt-warn { color: var(--warn); }
+
+/* Estado del cliente */
+.chip-cs-activo { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.chip-cs-riesgo { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.chip-cs-vencido { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, transparent); }
+.chip-cs-inactivo { color: var(--muted); }
+
+/* Pendientes */
+.tasks { display: grid; }
+.task { display: flex; gap: 12px; align-items: flex-start; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+.task:last-child { border-bottom: 0; }
+.task b { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
+.task b .ic { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.task small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.task small a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); }
+.task .task-note { color: #b9bbc0; }
+.task.late b { color: var(--err); }
+.task.late b .ic { color: var(--err); }
+.task.done b { color: var(--muted); text-decoration: line-through; }
+.task-check { flex: none; width: 26px; height: 26px; margin-top: 1px; border-radius: 6px; border: 1.5px solid var(--line-2); background: none; color: transparent; display: grid; place-items: center; cursor: pointer; transition: all .2s; }
+.task-check .ic { width: 15px; height: 15px; }
+.task-check:hover { border-color: #fff; color: var(--muted); }
+.task.done .task-check { background: #f2f2f2; border-color: #f2f2f2; color: #000; }
+
+/* Historial (línea de tiempo) */
+.timeline { display: grid; gap: 0; max-height: 640px; overflow-y: auto; }
+.tl { display: grid; grid-template-columns: 86px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tl-date { font: 500 11.5px var(--mono); color: var(--muted); padding-top: 2px; }
+.tl b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.tl b .ic { width: 14px; height: 14px; color: var(--muted); }
+.tl small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; }
+@media (max-width: 420px) { .tl { grid-template-columns: 1fr; gap: 2px; } }
+.kv { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.kv span { color: var(--muted); }
+
+/* Usuario del panel */
+.admin-user span { display: grid; line-height: 1.15; }
+.admin-user small { font-size: 10.5px; color: var(--muted); letter-spacing: .04em; }
+@media (max-width: 560px) { .admin-user span { display: none; } }
+.li.off { opacity: .5; }
+
+/* Plantillas */
+.tpl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.tpl { display: grid; gap: 12px; align-content: space-between; }
+.tpl b { display: block; font-size: 15px; }
+.tpl small { display: block; margin-top: 3px; }
+.assign-list { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; padding: 4px 2px; }
+
+/* Diario del coach: comidas del plan marcadas */
+.plan-check { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-s); }
+.pc-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.pc-row .ic { width: 15px; height: 15px; }
+.pc-row.on { color: var(--text); }
+.pc-row.on .ic { color: var(--ok); }

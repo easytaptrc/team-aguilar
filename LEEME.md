@@ -50,7 +50,26 @@ pruebas/                Pruebas automáticas de las reglas de seguridad (emulado
 
 Probar local: `npx http-server . -p 5180` y abrir http://localhost:5180
 
-## Lo nuevo de Team Aguilar
+## Versión 2 — coaching online (diciembre 2026)
+Diseño completo en `docs/DISENO-v2.md`. Resumen:
+- **Roles:** Director/Admin (todo), Coach (solo sus clientes asignados: programas, progreso, checks), Asistente administrativo
+  (altas, pagos, vencimientos, renovaciones, riesgo; no toca programas) y Cliente. Lo hacen cumplir las reglas de Firestore.
+- **Equipo** (menú, solo director): agregar coaches/asistentes con usuario y contraseña temporal, cambiar rol, desactivar.
+  Todos entran por «Acceso coach» con su usuario.
+- **Pendientes automáticos** (`js/tasks.js`): checks por enviar / no enviados / por revisar, programas por actualizar,
+  renovaciones, vencidos y clientes en riesgo. Se generan al abrir el panel (máx. cada 6 h; botón «Actualizar» en Pendientes),
+  se cierran solos cuando se resuelven y se pueden crear a mano con responsable y fecha límite. Criterios en Configuración → Automatizaciones.
+- **Inicio:** Pendientes de hoy, clientes activos / vencidos / en riesgo y Agenda de hoy con check para completar.
+- **Clientes:** filtros activos / en riesgo / vencidos / inactivos y por coach; próximo check y vencimiento; pestaña Seguimiento con
+  WhatsApp, coach asignado, pendientes e historial (checks, tareas y notas).
+- **Checks:** el cliente envía su evaluación (peso, medidas, apego, fotos) y el coach la revisa, comenta y la pasa al progreso.
+- **Diario simplificado:** el cliente marca cada comida del plan; se ve el % de cumplimiento diario y semanal. El contador de macros queda como opción.
+- **Plantillas** de menús y rutinas: duplicar, editar y asignar (copia) a varios clientes.
+- **Alimentos** con grupos y equivalentes SMAE.
+- **Reportes** de coaching online (ingresos por nuevas/renovaciones/servicio, tasas de renovación, retención y abandono; filtros por periodo, servicio y coach).
+- **Se quitaron:** reservas, pases, chat interno, check-in con QR, asistencias y opciones de gimnasio. WhatsApp es el canal.
+
+## Lo nuevo de Team Aguilar (versión 1)
 
 ### Para el socio (Team)
 - **Contador de macros (pestaña «Macros»)** — para cuando no pudo comer lo de la dieta:

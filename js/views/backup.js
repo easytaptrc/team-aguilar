@@ -3,9 +3,9 @@ import { db, doc, getDocs, collection, writeBatch, runTransaction, Timestamp, au
 import { $, $$, esc, icon, toast, modal, setBusy, ymd, fmtDateTime, saveBlob, gymNow } from "../ui.js";
 
 export const BACKUP_COLS = ["config", "members", "logins", "activations", "reservations", "slots", "payments", "chats", "notifications",
-  "templates", "announcements", "counters", "foods", "admins", "private", "tokens"];
+  "templates", "announcements", "counters", "foods", "admins", "private", "tokens", "staff", "tasks", "stats"];
 // Subcolecciones de cada socio (incluye el diario de alimentación y sus alimentos propios)
-const SUBS = { members: ["plan", "progress", "photos", "attendance", "foodlog", "myfoods", "checkins"], chats: ["messages"] };
+const SUBS = { members: ["plan", "planfiles", "progress", "photos", "attendance", "foodlog", "myfoods", "checks", "checkins"], chats: ["messages"] };
 const enc = (v) => v instanceof Timestamp ? { __ts: v.toMillis() } : Array.isArray(v) ? v.map(enc) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) : v;
 const dec = (v) => v && typeof v === "object" && !Array.isArray(v) && "__ts" in v && Object.keys(v).length === 1 ? Timestamp.fromMillis(v.__ts) : Array.isArray(v) ? v.map(dec) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)])) : v;
 const today = () => ymd(gymNow());
@@ -87,7 +87,7 @@ export async function backupSection(el) {
     try { data = JSON.parse(await file.text()); if (data.app !== "team-aguilar" || !data.collections) throw 0; } catch { return toast("Ese archivo no es un respaldo válido", "err"); }
     const cols = Object.keys(data.collections).filter((c) => BACKUP_COLS.includes(c));
     const d = modal(`<h3 class="h3">Restaurar respaldo</h3><p class="muted small">Del ${fmtDateTime(new Date(data.createdAt))}. Elige qué restaurar:</p>
-      <form class="form"><div class="restore-cols">${cols.map((c) => `<label class="check"><input type="checkbox" name="c" value="${c}" ${["private", "tokens", "admins", "slots"].includes(c) ? "" : "checked"}><span></span>${c} <small class="muted">(${Object.keys(data.collections[c]).length})</small></label>`).join("")}</div>
+      <form class="form"><div class="restore-cols">${cols.map((c) => `<label class="check"><input type="checkbox" name="c" value="${c}" ${["private", "tokens", "admins", "slots", "reservations", "chats"].includes(c) ? "" : "checked"}><span></span>${c} <small class="muted">(${Object.keys(data.collections[c]).length})</small></label>`).join("")}</div>
       <label class="field mt"><span>Escribe RESTAURAR para confirmar</span><input class="inp" name="ok" autocomplete="off"></label>
       <button class="btn btn-metal danger w100 lg">Restaurar</button><p class="small muted mt-s" data-p></p></form>`, { wide: true });
     $("form", d.el).onsubmit = async (ev) => {

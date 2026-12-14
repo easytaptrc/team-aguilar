@@ -10,6 +10,14 @@ import {
 export { parseTargets };
 // Suma días con el calendario (no con milisegundos): no se salta ni repite días en cambios de horario
 const addDays = (k, n) => { const d = parseYmd(k); d.setDate(d.getDate() + n); return ymd(d); };
+/** Cumplimiento del plan de un día: comidas marcadas ÷ comidas del plan (null si no hay plan) */
+export function planCompliance(log, mealsInPlan = 0) {
+  const total = Number(log?.mealsTotal) || Number(mealsInPlan) || 0;
+  if (!total) return null;
+  const done = Object.values(log?.done || {}).filter(Boolean).length;
+  return Math.min(100, Math.round((done / total) * 100));
+}
+const compClass = (p) => (p == null ? "" : p >= 80 ? "ok" : p >= 50 ? "warn" : "err");
 const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
 
 export function targetsSummary(t) {
@@ -70,8 +78,13 @@ export async function coachDiarioTab(c, S, m) {
   const tgt = parseTargets(dietSnap?.data());
   const logs = new Map((logsSnap?.docs || []).map((d) => [d.id, d.data()]));
   const keys = Array.from({ length: 14 }, (_, i) => addDays(todayKey(), i - 13));
-  const days = keys.map((k) => ({ date: k, ...sumItems(logs.get(k)?.items), today: k === todayKey() }));
-  const logged = [...logs.entries()].filter(([, v]) => v.items?.length).sort((a, b) => b[0].localeCompare(a[0]));
+  const planMeals = dietSnap?.data()?.meals || [];
+  const mealsInPlan = planMeals.length;
+  const days = keys.map((k) => ({ date: k, ...sumItems(logs.get(k)?.items), comp: planCompliance(logs.get(k), mealsInPlan), today: k === todayKey() }));
+  const logged = [...logs.entries()].filter(([, v]) => v.items?.length || Object.values(v.done || {}).some(Boolean) || v.coachNote).sort((a, b) => b[0].localeCompare(a[0]));
+  const compDays = days.filter((d) => d.comp != null);
+  const weekComp = (arr) => (arr.length ? Math.round(arr.reduce((a, d) => a + (d.comp || 0), 0) / arr.length) : null);
+  const comp7 = weekComp(compDays.slice(-7)), comp14 = weekComp(compDays);
   const last14 = days.filter((d) => d.kcal > 0);
   const avg = last14.length ? sumItems(last14.map((d) => ({ kcal: d.kcal / last14.length, p: d.p / last14.length, c: d.c / last14.length, f: d.f / last14.length }))) : null;
   const inRange = last14.filter((d) => adherenceClass(adherence(d, tgt)) === "ok").length;
@@ -80,7 +93,7 @@ export async function coachDiarioTab(c, S, m) {
 
   c.innerHTML = `
     <div class="kpi-grid">
-      <div class="kpi reveal"><div class="kpi-ic">${icon("calendar")}</div><small>Días registrados (14)</small><b>${last14.length}</b></div>
+      <div class="kpi reveal"><div class="kpi-ic">${icon("check")}</div><small>Plan cumplido · 7 días</small><b>${comp7 != null ? comp7 + " %" : "—"}</b><span class="delta ${(comp7 ?? 0) >= 80 ? "up" : "down"}">${comp14 != null ? `14 días: ${comp14} %` : "sin plan asignado"}</span></div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("check")}</div><small>Días en meta ±10 %</small><b>${tgt ? `${inRange}/${last14.length || 0}` : "—"}</b></div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("flame")}</div><small>Promedio diario</small><b>${avg ? `${avg.kcal} kcal` : "—"}</b>${avg && tgt ? `<span class="delta ${adherenceClass(adherence(avg, tgt)) === "ok" ? "up" : "down"}">${adherence(avg, tgt)} % de la meta</span>` : ""}</div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("chart")}</div><small>Proteína promedio</small><b>${avg ? `${avg.p} g` : "—"}</b>${avg && tgt?.p ? `<span class="delta ${avg.p >= tgt.p * 0.9 ? "up" : "down"}">meta ${tgt.p} g</span>` : ""}</div>
@@ -92,7 +105,7 @@ export async function coachDiarioTab(c, S, m) {
           ${!tgt ? `<p class="small muted mt-s">Define las metas en la pestaña <a class="link" href="#/admin/cliente/${m.id}/dieta">Dieta</a> para medir el apego.</p>` : ""}</div>
         <div class="card reveal"><h3 class="h3">Días registrados</h3>
           <div class="list scroll-y">${logged.map(([k, v]) => { const t = sumItems(v.items); const pct = adherence(t, tgt); return `<button type="button" class="li day-li ${k === sel ? "on" : ""}" data-day="${k}">
-            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${v.items.length} alimentos · ${t.kcal} kcal${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
+            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${planCompliance(v, mealsInPlan) != null ? `Plan ${planCompliance(v, mealsInPlan)} %` : "Sin plan"}${(v.items || []).length ? ` · ${v.items.length} extra (${t.kcal} kcal)` : ""}${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
             ${pct != null ? `<span class="chip-mini ${adherenceClass(pct)}">${pct} %</span>` : ""}</button>`; }).join("") || `<p class="muted small">Aún no registra comidas. Pídele que use «Macros» en su app.</p>`}</div>
           ${m.phone ? `<a class="btn btn-ghost w100 mt-s" target="_blank" rel="noopener" href="${waLink(m.phone, `¡Hola ${m.name.split(" ")[0]}! 🐯 Recuerda registrar tus comidas de hoy en la app de ${CONFIG.gymName} (sección Macros). Así ajustamos tu plan con datos reales 💪`)}">${icon("whatsapp")} Recordarle por WhatsApp</a>` : ""}</div>
       </div>
@@ -106,6 +119,9 @@ export async function coachDiarioTab(c, S, m) {
     const v = logs.get(k) || { items: [] };
     const tot = sumItems(v.items);
     view.innerHTML = `<div class="row between wrap gap"><h3 class="h3">${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</h3><span class="muted small">${v.updatedAt ? `Actualizado ${timeAgo(v.updatedAt)}` : ""}</span></div>
+      ${planMeals.length ? `<div class="plan-check mt-s"><b class="small">Comidas del plan · ${planCompliance(v, planMeals.length) ?? 0} %</b>
+        ${planMeals.map((x, i) => `<div class="pc-row ${v.done?.[i] ? "on" : ""}">${icon(v.done?.[i] ? "check" : "x")}<span>${esc(x.name || `Comida ${i + 1}`)}</span></div>`).join("")}</div>` : ""}
+      ${tot.kcal ? `<p class="small muted mt-s">Además registró alimentos fuera del plan:</p>` : ""}
       <div class="macro-hero compact">${ringHTML(tot, tgt, { size: 140 })}<div class="macro-side">${macroBarsHTML(tot, tgt)}
         <p class="small muted">${icon("drop")} Agua: <b>${((Number(v.water) || 0) / 1000).toFixed(2).replace(/\.?0+$/, "")} L</b>${tgt?.water ? ` de ${tgt.water} L` : ""}</p></div></div>
       <div class="meals mt-s">${mealsHTML(v.items)}</div>
@@ -151,36 +167,39 @@ async function diariosSection(el, S) {
   const active = [...S.members.values()].filter((m) => effectiveStatus(m) === "activo" && m.uid);
   S.tgtCache ??= new Map();
   const rows = await Promise.all(active.map(async (m) => {
-    const [log, tgt] = await Promise.all([
+    const [log, plan] = await Promise.all([
       getDoc(foodlogRef(m.id, S.dDate)).then((s) => s.data()).catch(() => null),
-      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : getDoc(doc(db, "members", m.id, "plan", "diet")).then((s) => { const t = parseTargets(s.data()); S.tgtCache.set(m.id, t); return t; }).catch(() => null),
+      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : getDoc(doc(db, "members", m.id, "plan", "diet")).then((s) => { const p = { tgt: parseTargets(s.data()), meals: (s.data()?.meals || []).length }; S.tgtCache.set(m.id, p); return p; }).catch(() => ({ tgt: null, meals: 0 })),
     ]);
-    const tot = sumItems(log?.items);
-    return { m, log, tgt, tot, pct: adherence(tot, tgt), n: log?.items?.length || 0 };
+    const tot = sumItems(log?.items), tgt = plan?.tgt || null;
+    const comp = planCompliance(log, plan?.meals);
+    const marked = Object.values(log?.done || {}).filter(Boolean).length;
+    return { m, log, tgt, tot, comp, marked, meals: plan?.meals || 0, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
   }));
   const body = $("[data-dbody]", el); if (!body || S.dDate !== want || !body.isConnected) return;
   const withLog = rows.filter((r) => r.n), without = rows.filter((r) => !r.n);
-  const ok = withLog.filter((r) => adherenceClass(r.pct) === "ok").length;
-  withLog.sort((a, b) => Math.abs((a.pct ?? 100) - 100) < Math.abs((b.pct ?? 100) - 100) ? 1 : -1);
+  const ok = withLog.filter((r) => (r.comp ?? 0) >= 80).length;
+  const avgComp = rows.filter((r) => r.meals).length ? Math.round(rows.filter((r) => r.meals).reduce((a, r) => a + (r.comp || 0), 0) / rows.filter((r) => r.meals).length) : null;
+  withLog.sort((a, b) => (a.comp ?? 101) - (b.comp ?? 101));
   body.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi reveal"><div class="kpi-ic">${icon("users")}</div><small>Clientes con app</small><b>${active.length}</b></div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("edit")}</div><small>Registraron</small><b>${withLog.length}</b></div>
-      <div class="kpi reveal"><div class="kpi-ic">${icon("check")}</div><small>En meta ±10 %</small><b>${ok}</b></div>
+      <div class="kpi reveal"><div class="kpi-ic">${icon("check")}</div><small>Cumplimiento promedio</small><b>${avgComp != null ? avgComp + " %" : "—"}</b><span class="delta ${(avgComp ?? 0) >= 80 ? "up" : "down"}">${ok} cliente(s) ≥ 80 %</span></div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("bell")}</div><small>Sin registro</small><b>${without.length}</b></div>
     </div>
-    <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Cliente</th><th>Calorías</th><th>Apego</th><th>P / C / G (g)</th><th>Agua</th><th>Notas</th><th></th></tr></thead>
+    <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Cliente</th><th>Plan cumplido</th><th>Calorías extra</th><th>Apego kcal</th><th>Agua</th><th>Notas</th><th></th></tr></thead>
       <tbody>${withLog.map((r) => `<tr>
-        <td><a href="#/admin/cliente/${r.m.id}/diario"><b>${esc(r.m.name)}</b></a><small class="block muted">${r.n} alimentos${r.log?.updatedAt ? ` · ${timeAgo(r.log.updatedAt)}` : ""}</small></td>
-        <td><b>${r.tot.kcal}</b>${r.tgt?.kcal ? `<small class="muted"> / ${r.tgt.kcal}</small>` : ""}</td>
+        <td><a href="#/admin/cliente/${esc(r.m.id)}/diario"><b>${esc(r.m.name)}</b></a><small class="block muted">${r.log?.updatedAt ? timeAgo(r.log.updatedAt) : ""}</small></td>
+        <td>${r.comp != null ? `<span class="chip-mini ${compClass(r.comp)}">${r.comp} %</span><small class="block muted">${r.marked}/${r.meals} comidas</small>` : `<span class="muted small">sin plan</span>`}</td>
+        <td>${r.tot.kcal ? `<b>${r.tot.kcal}</b> kcal<small class="block muted">P ${r.tot.p} · C ${r.tot.c} · G ${r.tot.f}</small>` : "—"}</td>
         <td>${r.pct != null ? `<span class="chip-mini ${adherenceClass(r.pct)}">${r.pct} %</span>` : `<span class="muted small">sin meta</span>`}</td>
-        <td class="small">${r.tot.p}${r.tgt?.p ? `<span class="muted">/${r.tgt.p}</span>` : ""} · ${r.tot.c}${r.tgt?.c ? `<span class="muted">/${r.tgt.c}</span>` : ""} · ${r.tot.f}${r.tgt?.f ? `<span class="muted">/${r.tgt.f}</span>` : ""}</td>
         <td class="small">${((Number(r.log?.water) || 0) / 1000).toFixed(1)} L</td>
         <td class="small">${r.log?.note ? "📝" : ""}${r.log?.coachNote ? " 💬" : ""}</td>
         <td class="actions"><a class="icon-btn sm" href="#/admin/cliente/${r.m.id}/diario" title="Ver diario">${icon("chevron")}</a></td></tr>`).join("") || `<tr><td colspan="7" class="center muted pad">Nadie ha registrado comidas este día</td></tr>`}</tbody></table></div>
     ${without.length ? `<div class="card mt reveal"><h3 class="h3">Sin registro ${S.dDate === todayKey() ? "hoy" : "ese día"} (${without.length})</h3>
       <div class="list">${without.slice(0, 60).map((r) => `<div class="li"><a class="grow" href="#/admin/cliente/${r.m.id}/diario">${esc(r.m.name)}</a>
-        ${r.m.phone ? `<a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(r.m.phone, `¡Hola ${r.m.name.split(" ")[0]}! 🐯 No olvides registrar tus comidas en la app de ${CONFIG.gymName} (Macros). ¡Vamos por esa meta! 💪`)}" title="Recordar por WhatsApp">${icon("whatsapp")}</a>` : ""}</div>`).join("")}</div></div>` : ""}`;
+        ${r.m.phone ? `<a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(r.m.phone, `¡Hola ${r.m.name.split(" ")[0]}! 🐯 No olvides marcar tus comidas de hoy en la app de ${CONFIG.gymName} (pestaña Hoy). ¡Vamos por esa meta! 💪`)}" title="Recordar por WhatsApp">${icon("whatsapp")}</a>` : ""}</div>`).join("")}</div></div>` : ""}`;
 }
 
 async function foodsCatalog(el) {

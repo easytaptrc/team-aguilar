@@ -1,41 +1,43 @@
-// 3b. PANEL DEL CLIENTE (Team)
+// 3b. APP DEL CLIENTE (Team) — coaching online
+// Pestañas: Inicio · Hoy · Dieta · Rutina · Check. Perfil por el ícono de arriba; Progreso y Ejercicios desde el inicio.
+// El canal con el coach es WhatsApp (ya no hay chat ni reservas). Ver docs/DISENO-v2.md §5.
 import {
-  auth, db, doc, getDoc, getDocs, updateDoc, setDoc, addDoc, collection, query, where, orderBy, onSnapshot,
-  serverTimestamp, signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential, runTransaction, increment,
+  auth, db, doc, getDoc, getDocs, updateDoc, collection, onSnapshot,
+  serverTimestamp, signOut, updatePassword, EmailAuthProvider, reauthenticateWithCredential, runTransaction,
   memberIdFromEmail, registerPush,
 } from "../firebase.js";
 import {
   CONFIG, $, $$, esc, icon, toast, setBusy, effectiveStatus, listenNotifications, notifPanel, notify, lineChart,
-  fmtDate, fmtTime, fmtDateTime, timeAgo, passHTML, enhance, downloadPass, confirmDialog, modal, ymd, parseYmd, toDate, money, daysSince,
-  cleanPhone, compressImage,
+  fmtDate, fmtDateTime, confirmDialog, modal, toDate, cleanPhone, compressImage, enhance,
 } from "../ui.js";
-import { mountReservaForm, slotId } from "./reserva.js";
 import {
-  summaryHTML, chartBlockHTML, bindChart, comparisonHTML, historyHTML, beforeAfterHTML, profileFactsHTML, progressFormHTML, readProgressForm,
-  bmi, bmiCategory, METRIC_FIELDS,
+  summaryHTML, chartBlockHTML, bindChart, comparisonHTML, historyHTML, beforeAfterHTML, profileFactsHTML, bmi, bmiCategory,
 } from "../metrics.js";
 import { exportPlan, DAYS_ORDER, DAY_LABEL } from "../docs.js";
 import { mountPdfViewer } from "../pdfplan.js";
-import { mountWalletButtons } from "../wallet.js";
-import { GROUPS, EXERCISES, byGroup, imgOf, groupVideoHTML, bindVideos, exerciseCardHTML, bindExerciseButtons, matchExercise } from "../exercises.js";
-import { needsConfirmation, confirmBannerHTML, bindConfirmBanners, maybePromptNotifications, enableNotifications } from "../reminders.js";
-import { mountMacros, mountTodayCard, parseTargets } from "../nutrition.js";
+import { GROUPS, byGroup, imgOf, groupVideoHTML, bindVideos, exerciseCardHTML, bindExerciseButtons, matchExercise } from "../exercises.js";
+import { maybePromptNotifications, enableNotifications } from "../reminders.js";
+import { mountMacros, mountHoy, mountHoyCard, parseTargets } from "../nutrition.js";
+import { mountClientChecks, checkStatus, checkStatusChip, coachWaHTML } from "../checks.js";
 
 const TABS = [
-  ["inicio", "home", "Inicio"], ["macros", "flame", "Macros"], ["dieta", "apple", "Dieta"], ["rutina", "dumbbell", "Rutina"],
-  ["chat", "chat", "Coach"],
+  ["inicio", "home", "Inicio"], ["hoy", "check", "Hoy"], ["dieta", "apple", "Dieta"], ["rutina", "dumbbell", "Rutina"], ["check", "camera", "Check"],
 ];
+// Secciones fuera de la barra que iluminan una pestaña
+const TAB_OF = { macros: "hoy" };
+// Secciones que ya no existen (enlaces o avisos viejos): llevan al inicio
+const REMOVED = new Set(["reservar", "reservas", "chat"]);
 
 export async function render(root, r) {
   const id = memberIdFromEmail(auth.currentUser.email);
-  const S = { id, member: null, notifs: [], unsubs: [], section: r.section, arg: r.arg, chatUnsub: null };
+  const S = { id, member: null, notifs: [], unsubs: [], section: r.section, arg: r.arg, viewUnsub: null };
 
   root.innerHTML = `
   <div class="client">
     <header class="client-top">
-      <div class="hello"><div class="avatar" data-avatar>·</div><div><b data-name>Hola</b><small>Miembro ${esc(CONFIG.gymName)} · <span class="mono">${esc(id)}</span></small></div></div>
+      <div class="hello"><div class="avatar" data-avatar>·</div><div><b data-name>Hola</b><small>${esc(CONFIG.gymName)} · <span class="mono">${esc(id)}</span></small></div></div>
       <div class="row gap-s"><button class="icon-btn" data-bell aria-label="Notificaciones">${icon("bell")}<i class="badge" hidden></i></button>
-      <a class="icon-btn" href="#/app/perfil" aria-label="Perfil">${icon("user")}</a></div>
+      <a class="icon-btn" href="#/app/perfil" aria-label="Mi perfil">${icon("user")}</a></div>
     </header>
     <div class="client-body" data-body><div class="center pad"><span class="spinner"></span></div></div>
     <nav class="tabbar">${TABS.map(([k, ic, l]) => `<a href="#/app/${k}" data-tab="${k}">${icon(ic)}<span>${l}</span></a>`).join("")}</nav>
@@ -43,7 +45,7 @@ export async function render(root, r) {
 
   $("[data-bell]", root).onclick = () => notifPanel(S.notifs);
 
-  // Socio en tiempo real: si el coach lo bloquea, se cierra sesión
+  // Socio en tiempo real: si el coach lo da de baja, se cierra sesión
   S.unsubs.push(onSnapshot(doc(db, "members", id), async (snap) => {
     if (!snap.exists() || effectiveStatus(snap.data()) !== "activo" || snap.data().uid !== auth.currentUser?.uid) {
       toast("Tu acceso no está activo. Contacta a tu coach.", "err");
@@ -51,8 +53,9 @@ export async function render(root, r) {
     }
     const first = !S.member;
     S.member = { id, ...snap.data() };
-    $("[data-name]", root).textContent = `Hola, ${S.member.name.split(" ")[0]}`;
-    $("[data-avatar]", root).innerHTML = S.member.avatar ? `<img src="${esc(S.member.avatar)}" alt="">` : esc(S.member.name[0] || "·");
+    const name = String(S.member.name || "");
+    $("[data-name]", root).textContent = `Hola, ${name.split(" ")[0] || ""}`.trim();
+    $("[data-avatar]", root).innerHTML = S.member.avatar ? `<img src="${esc(S.member.avatar)}" alt="">` : esc(name[0] || "·");
     if (first) { updateDoc(doc(db, "members", id), { lastSeen: serverTimestamp() }).catch(() => {}); show(S.section, S.arg); }
   }, async (e) => {
     // Sin permiso = el coach eliminó al socio o restableció su acceso
@@ -69,9 +72,11 @@ export async function render(root, r) {
   maybePromptNotifications(`member:${id}`, { delay: 1200, key: "ta_notif_prompted_panel" });
 
   async function show(section, arg) {
+    if (REMOVED.has(section)) { history.replaceState(null, "", "#/app"); section = "inicio"; arg = undefined; }
     S.section = section; S.arg = arg;
-    S.chatUnsub?.(); S.chatUnsub = null; S.macroUnsub?.(); S.macroUnsub = null;
-    $$("[data-tab]", root).forEach((a) => a.classList.toggle("on", a.dataset.tab === section));
+    S.viewUnsub?.(); S.viewUnsub = null;
+    const tab = TAB_OF[section] || section;
+    $$("[data-tab]", root).forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     const body = $("[data-body]", root);
     body.classList.remove("view-in"); void body.offsetWidth; body.classList.add("view-in");
     if (!S.member) return;
@@ -82,102 +87,71 @@ export async function render(root, r) {
 
   return {
     update: (nr) => show(nr.section, nr.arg),
-    destroy: () => { S.unsubs.forEach((u) => u?.()); S.chatUnsub?.(); S.macroUnsub?.(); },
+    destroy: () => { S.unsubs.forEach((u) => u?.()); S.viewUnsub?.(); },
   };
 }
 
-const back = (title) => `<div class="sub-head reveal"><a href="#/app" class="icon-btn" aria-label="Volver">${icon("back")}</a><h2>${esc(title)}</h2><span></span></div>`;
+const back = (title, href = "#/app") => `<div class="sub-head reveal"><a href="${esc(href)}" class="icon-btn" aria-label="Volver">${icon("back")}</a><h2>${esc(title)}</h2><span></span></div>`;
+const wa = (S, opts) => coachWaHTML({ ...S.member, id: S.id }, opts);
+const spinner = `<div class="center pad"><span class="spinner"></span></div>`;
+
+/** Guarda la función para dejar de escuchar de la sección activa (si ya cambió de sección, la detiene) */
+const keepUnsub = (S, section, stop) => { if (S.section !== section) stop?.(); else S.viewUnsub = stop; };
 
 const SECTIONS = {
   async inicio(el, S) {
-    const tiles = [
-      ["macros", "flame", "Contar macros"], ["dieta", "apple", "Mi dieta"], ["rutina", "dumbbell", "Mi rutina"],
-      ["progreso", "chart", "Mi progreso"], ["reservar", "calendar", "Reservar"], ["chat", "chat", "Chat con coach"],
-    ];
     const m = S.member;
     const paid = toDate(m.paidUntil);
-    const due = paid ? Math.ceil((paid - Date.now()) / 864e5) : null;
+    const due = paid && !isNaN(paid) ? Math.ceil((paid - Date.now()) / 864e5) : null;
+    const ck = checkStatus(m);
+    const tiles = [["dieta", "apple", "Mi dieta"], ["rutina", "dumbbell", "Mi rutina"], ["progreso", "chart", "Mi progreso"], ["ejercicios", "grid", "Ejercicios"]];
     el.innerHTML = `
       ${due !== null && due <= 5 ? `<div class="alert ${due < 0 ? "alert-err" : "alert-warn"} reveal">${icon("money")}
-        ${due < 0 ? `Tu ${esc(m.plan || "membresía")} venció el ${fmtDate(paid)}.` : `Tu ${esc(m.plan || "membresía")} vence en ${due} día${due === 1 ? "" : "s"} (${fmtDate(paid)}).`}</div>` : ""}
-      <div class="stack mb-s" data-confirm-box></div>
-      <div class="card reveal today-card" data-today><div class="center pad"><span class="spinner"></span></div></div>
-      <div class="tiles">${tiles.map(([k, ic, l]) => `<a href="#/app/${k}" class="tile reveal" data-tilt="12"><span class="tile-ic">${icon(ic)}</span><b>${l}</b><span class="tile-glow"></span></a>`).join("")}</div>
-      <a href="#/app/ejercicios" class="card ex-feature reveal"><span class="ex-strip">${["press-banca", "sentadilla", "hip-thrust", "dominadas"].map((x) => `<img src="assets/ejercicios/${x}.webp" alt="" loading="lazy">`).join("")}</span>
-        <div><b>Biblioteca de ejercicios</b><small>${EXERCISES.length} ejercicios en 3D por grupo muscular</small></div></a>
-      <div class="card reveal" data-prog><div class="row between"><h3 class="h3">Mi progreso</h3><a href="#/app/progreso" class="link small">Ver historial</a></div><div class="center pad"><span class="spinner"></span></div></div>
-      <div class="stats3 reveal">
-        <div class="stat"><small>Visitas</small><b>${m.visits || 0}</b></div>
-        <div class="stat"><small>Última visita</small><b>${m.lastVisit ? timeAgo(m.lastVisit) : "—"}</b></div>
-        <div class="stat"><small>Plan</small><b>${esc(m.plan || "—")}</b></div>
-      </div>
-      <a href="#/app/reservas" class="card link-card reveal">${icon("list")}<span class="grow"><b>Mis reservas</b><small>Pases, confirmaciones e historial</small></span>${icon("chevron")}</a>
-      <div class="banner reveal" data-tilt="6"><div><b>Come con estrategia</b><b>Entrena con garra</b></div><img src="assets/tigre.png" class="banner-tiger" alt=""></div>`;
-    mountTodayCard($("[data-today]", el), S);
-    // Citas que necesitan confirmación (ej. mañana 9:30 → hoy desde las 8 pm)
-    getDocs(query(collection(db, "reservations"), where("memberId", "==", S.id))).then((snap) => {
-      const pend = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => needsConfirmation(r));
-      const box = $("[data-confirm-box]", el); if (!box || !pend.length) return;
-      box.innerHTML = pend.map(confirmBannerHTML).join(""); bindConfirmBanners(box);
-    }).catch(() => {});
-    const prog = await loadProgress(S.id);
+        <span>${due < 0 ? `Tu ${esc(m.service || m.plan || "plan")} venció el ${fmtDate(paid)}.` : `Tu ${esc(m.service || m.plan || "plan")} vence en ${due} día${due === 1 ? "" : "s"} (${fmtDate(paid)}).`}</span></div>` : ""}
+      <div class="card reveal today-card" data-today>${spinner}</div>
+      <a href="#/app/check" class="card link-card ck-home reveal">${icon("camera")}<span class="grow"><b>Próximo check · ${esc(fmtDate(ck.next))}</b><small>${checkStatusChip(ck)}</small></span>
+        <span class="btn ${ck.kind === "ok" ? "btn-ghost" : "btn-metal"} sm">${ck.kind === "ok" ? "Ver" : "Enviar"}</span></a>
+      <div class="tiles">${tiles.map(([k, ic, l]) => `<a href="#/app/${k}" class="tile reveal"><span class="tile-ic">${icon(ic)}</span><b>${l}</b></a>`).join("")}</div>
+      <div class="reveal mb-s">${wa(S, { label: "WhatsApp a mi coach", cls: "btn btn-ghost w100 lg" })}</div>
+      <div class="card reveal" data-prog><div class="row between"><h3 class="h3">Mi progreso</h3><a href="#/app/progreso" class="link small">Ver todo</a></div>${spinner}</div>
+      <div class="banner reveal"><div><b>Come con estrategia</b><b>Entrena con garra</b></div><img src="assets/tigre.png" class="banner-tiger" alt=""></div>`;
+    mountHoyCard($("[data-today]", el), S);
+    const prog = await loadProgress(S.id).catch(() => []);
+    const box = $("[data-prog]", el); if (!box) return;
     const ws = prog.filter((p) => p.weight);
     const last = ws.at(-1), first = ws[0];
     const imc = bmi(last?.weight, m.height), cat = bmiCategory(imc);
-    $("[data-prog]", el).innerHTML = `<div class="row between"><h3 class="h3">Mi progreso</h3><a href="#/app/progreso" class="link small">Ver todo</a></div>
-      <div class="row gap kpis wrap"><div><small>Peso actual</small><b>${last ? last.weight + " kg" : "—"}</b></div>
+    box.innerHTML = `<div class="row between"><h3 class="h3">Mi progreso</h3><a href="#/app/progreso" class="link small">Ver todo</a></div>
+      <div class="row gap kpis wrap"><div><small>Peso actual</small><b>${last ? esc(last.weight) + " kg" : "—"}</b></div>
       <div><small>IMC</small><b>${imc ?? "—"}</b>${imc ? `<span class="chip-mini ${cat.c}">${cat.t}</span>` : ""}</div>
-      <div><small>Objetivo</small><b>${m.goalWeight ? m.goalWeight + " kg" : "—"}</b></div>
+      <div><small>Objetivo</small><b>${m.goalWeight ? esc(m.goalWeight) + " kg" : "—"}</b></div>
       ${last && first && last !== first ? `<div><small>Cambio</small><b>${(last.weight - first.weight > 0 ? "+" : "") + (last.weight - first.weight).toFixed(1)} kg</b></div>` : ""}</div>
       ${lineChart(ws.slice(-10).map((p) => ({ label: fmtDate(p.date).slice(0, 6), v: +p.weight })), { goal: m.goalWeight ? +m.goalWeight : null, unit: " kg" })}`;
   },
 
-  async reservar(el, S) {
-    el.innerHTML = `${back("Reservar")}<div data-f></div>`;
-    mountReservaForm($("[data-f]", el), { member: S.member, onDone: () => (location.hash = "#/app/reservas") });
+  async hoy(el, S) {
+    const stop = await mountHoy(el, S, back("Hoy"), S.arg, { waHTML: wa(S, { label: "Pedir mi plan por WhatsApp", text: "¿Me ayudas con mi plan de comidas?" }) });
+    keepUnsub(S, "hoy", stop);
   },
 
-  async reservas(el, S) {
-    el.innerHTML = `${back("Mis reservas")}<div class="stack" data-l><div class="center pad"><span class="spinner"></span></div></div>`;
-    const snap = await getDocs(query(collection(db, "reservations"), where("memberId", "==", S.id)));
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-    const today = ymd();
-    const up = list.filter((r) => r.date >= today && r.status !== "cancelada" && r.status !== "completada");
-    const past = list.filter((r) => !up.includes(r));
-    const L = $("[data-l]", el);
-    L.innerHTML = `${up.filter((r) => needsConfirmation(r)).map(confirmBannerHTML).join("")}${up.length ? up.map((r) => `<div class="reveal">${passHTML(r)}
-        ${r.attendanceConfirmed ? `<p class="small center mt-s" style="color:var(--ok)">${icon("check")} Asistencia confirmada</p>` : ""}
-        <div class="wallet-box mt-s" data-wallet="${r.id}"></div>
-        <button class="btn btn-ghost danger w100 mt-s" data-cancel="${r.id}">${icon("x")} Cancelar reserva</button></div>`).join("")
-      : `<div class="card center muted reveal">No tienes reservas próximas<br><a class="btn btn-metal mt" href="#/app/reservar">Reservar ahora</a></div>`}
-      ${past.length ? `<h3 class="h3 mt">Historial</h3><div class="card list reveal">${past.slice(0, 30).map((r) => `
-        <div class="li"><div><b>${esc(r.className)}</b><small>${fmtDate(r.date)} · ${fmtTime(r.time)}</small></div>${chip(r.status, r.date < today)}</div>`).join("")}</div>` : ""}`;
-    enhance(L);
-    bindConfirmBanners(L);
-    $$("[data-wallet]", L).forEach((box) => mountWalletButtons(box, list.find((x) => x.id === box.dataset.wallet), box.closest(".reveal").querySelector(".pass")));
-    $$("[data-cancel]", L).forEach((b) => (b.onclick = async () => {
-      const r = list.find((x) => x.id === b.dataset.cancel);
-      if (!(await confirmDialog("¿Cancelar esta reserva?", "Sí, cancelar"))) return;
-      await cancelReservation(r);
-      notify("admin", "Reserva cancelada", `${S.member.name} canceló ${r.className} ${fmtDate(r.date)} ${fmtTime(r.time)}`, "reserva");
-      toast("Reserva cancelada"); SECTIONS.reservas(el, S);
-    }));
+  async check(el, S) {
+    await mountClientChecks(el, S, back("Mi check"));
   },
 
   async progreso(el, S) {
-    el.innerHTML = `${back("Mi progreso")}<div data-c><div class="center pad"><span class="spinner"></span></div></div>`;
-    const [prog, photos] = await Promise.all([loadProgress(S.id), getDocs(collection(db, "members", S.id, "photos"))]);
-    const ph = photos.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date));
+    el.innerHTML = `${back("Mi progreso")}<div data-c>${spinner}</div>`;
+    const [prog, photos] = await Promise.all([loadProgress(S.id), getDocs(collection(db, "members", S.id, "photos")).catch(() => ({ docs: [] }))]);
+    const ph = photos.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const m = S.member;
-    const C = $("[data-c]", el);
+    const C = $("[data-c]", el); if (!C) return;
     C.innerHTML = `
       <div class="reveal">${summaryHTML(m, prog)}</div>
-      <p class="muted small center mt-s reveal">Tu coach registra y actualiza tu progreso. Si notas algún dato incorrecto, escríbele por el chat.</p>
+      <p class="muted small center mt-s reveal">Tu coach registra tu progreso con tus checks. Si notas algún dato incorrecto, avísale por WhatsApp.</p>
       <div class="card mt reveal"><h3 class="h3">Evolución</h3>${chartBlockHTML()}</div>
       <div class="card mt reveal"><h3 class="h3">Inicial vs actual</h3>${comparisonHTML(m, prog)}</div>
       <h3 class="h3 mt reveal">Fotos</h3>
       <div class="reveal">${beforeAfterHTML(ph)}</div>
-      <div class="photos reveal">${ph.length ? ph.slice().reverse().map((p) => `<figure class="photo"><img src="${esc(p.data)}" alt="" loading="lazy"><figcaption>${fmtDate(p.date)}${p.label ? " · " + esc(p.label) : ""}</figcaption></figure>`).join("") : `<p class="muted">Tu coach subirá tus fotos de progreso.</p>`}</div>
+      <div class="photos reveal">${ph.length ? ph.slice().reverse().map((p) => `<figure class="photo"><img src="${esc(p.data)}" alt="" loading="lazy"><figcaption>${fmtDate(p.date)}${p.label ? " · " + esc(p.label) : ""}</figcaption></figure>`).join("") : `<p class="muted">Tus fotos aparecerán aquí. Envíalas en tu <a class="link" href="#/app/check">check</a>.</p>`}</div>
       <h3 class="h3 mt reveal">Historial</h3>
       <div class="card reveal">${historyHTML(m, prog)}</div>`;
     bindChart(C, m, prog);
@@ -185,60 +159,61 @@ const SECTIONS = {
   },
 
   async dieta(el, S) {
-    el.innerHTML = `${back("Mi dieta")}<div data-c><div class="center pad"><span class="spinner"></span></div></div>`;
-    const d = (await getDoc(doc(db, "members", S.id, "plan", "diet"))).data();
-    const C = $("[data-c]", el);
-    const dietHasText = d?.meals?.some((x) => (x.text || "").trim());
+    el.innerHTML = `${back("Mi dieta")}<div data-c>${spinner}</div>`;
+    const d = (await getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null))?.data();
+    const C = $("[data-c]", el); if (!C) return;
+    const meals = Array.isArray(d?.meals) ? d.meals.filter((x) => (x?.name || "").trim() || (x?.text || "").trim()) : [];
     const tg = parseTargets(d);
-    C.innerHTML = (d?.pdf ? `<div class="card reveal mb-s" data-pdfview></div>` : "") + (dietHasText ? `
+    C.innerHTML = (d?.pdf ? `<div class="card reveal mb-s" data-pdfview></div>` : "") + (meals.length ? `
       ${tg ? `<div class="targets reveal"><div class="tg k"><b>${tg.kcal.toLocaleString("es-MX")}</b><small>kcal</small></div>${tg.p ? `<div class="tg p"><b>${tg.p} g</b><small>Proteína</small></div>` : ""}${tg.c ? `<div class="tg c"><b>${tg.c} g</b><small>Carbs</small></div>` : ""}${tg.f ? `<div class="tg f"><b>${tg.f} g</b><small>Grasa</small></div>` : ""}${tg.water ? `<div class="tg w"><b>${tg.water} L</b><small>Agua</small></div>` : ""}</div>`
         : d.calories || d.macros ? `<div class="stats3 reveal">${d.calories ? `<div class="stat"><small>Calorías</small><b>${esc(d.calories)}</b></div>` : ""}${d.macros ? `<div class="stat wide"><small>Macros</small><b>${esc(d.macros)}</b></div>` : ""}</div>` : ""}
-      <a href="#/app/macros" class="card link-card accent reveal">${icon("flame")}<span class="grow"><b>¿No pudiste comer lo del plan?</b><small>Registra lo que comiste y cuadra tu día con tus macros</small></span>${icon("chevron")}</a>
-      <div class="stack">${d.meals.map((m) => `<div class="card meal reveal"><div class="meal-ic">${icon("apple")}</div><div><h4>${esc(m.name)}</h4><p class="pre">${esc(m.text)}</p></div></div>`).join("")}</div>
+      <a href="#/app/hoy" class="card link-card accent reveal">${icon("check")}<span class="grow"><b>Marca tus comidas de hoy</b><small>Lleva tu cumplimiento del día y de la semana</small></span>${icon("chevron")}</a>
+      <div class="stack">${meals.map((m) => `<div class="card meal reveal"><div class="meal-ic">${icon("apple")}</div><div class="grow"><h4>${esc(m.name)}</h4><p class="pre">${esc(m.text)}</p></div></div>`).join("")}</div>
       ${d.notes ? `<div class="card reveal mt"><h4>Indicaciones del coach</h4><p class="pre muted">${esc(d.notes)}</p></div>` : ""}
       <div class="btn-row mt reveal"><button class="btn btn-ghost" data-pdf>${icon("download")} Descargar PDF</button><button class="btn btn-ghost" data-xlsx>${icon("download")} Excel</button></div>
       <p class="muted small center mt">Actualizada ${fmtDateTime(d.updatedAt)}</p>`
-      : d?.pdf ? "" : `<div class="card center muted reveal">Tu coach aún no asigna tu dieta.<br><a class="btn btn-ghost mt" href="#/app/chat">Escribir al coach</a></div>`);
+      : d?.pdf ? "" : `<div class="card center reveal"><p class="muted">Tu coach aún no asigna tu dieta.</p><div class="mt-s">${wa(S, { label: "Escribir a mi coach", text: "¿Me ayudas con mi dieta?" })}</div></div>`);
     if (d?.pdf) mountPdfViewer($("[data-pdfview]", C), { memberId: S.id, kind: "diet", meta: d.pdf, title: "dieta" });
     $("[data-pdf]", C)?.addEventListener("click", () => exportPlan("pdf", "diet", d, S.member));
     $("[data-xlsx]", C)?.addEventListener("click", () => exportPlan("xlsx", "diet", d, S.member));
   },
 
   async rutina(el, S) {
-    el.innerHTML = `${back("Mi rutina")}<div data-c><div class="center pad"><span class="spinner"></span></div></div>`;
-    const d = (await getDoc(doc(db, "members", S.id, "plan", "routine"))).data();
-    const days = DAYS_ORDER.filter((k) => d?.days?.[k]?.trim());
-    const C = $("[data-c]", el);
+    el.innerHTML = `${back("Mi rutina")}<div data-c>${spinner}</div>`;
+    const d = (await getDoc(doc(db, "members", S.id, "plan", "routine")).catch(() => null))?.data();
+    const days = DAYS_ORDER.filter((k) => String(d?.days?.[k] || "").trim());
+    const C = $("[data-c]", el); if (!C) return;
     if (!days.length) {
-      C.innerHTML = d?.pdf ? `<div class="card reveal" data-pdfview></div>` : `<div class="card center muted reveal">Tu coach aún no asigna tu rutina.<br><a class="btn btn-ghost mt" href="#/app/chat">Escribir al coach</a></div>`;
+      C.innerHTML = d?.pdf ? `<div class="card reveal" data-pdfview></div>` : `<div class="card center reveal"><p class="muted">Tu coach aún no asigna tu rutina.</p><div class="mt-s">${wa(S, { label: "Escribir a mi coach", text: "¿Me ayudas con mi rutina?" })}</div></div>`;
       if (d?.pdf) mountPdfViewer($("[data-pdfview]", C), { memberId: S.id, kind: "routine", meta: d.pdf, title: "rutina" });
       return;
     }
-    const todayKey = DAYS_ORDER[(new Date().getDay() + 6) % 7];
+    const todayK = DAYS_ORDER[(new Date().getDay() + 6) % 7];
     const pick = (k) => {
       $$("[data-day]", C).forEach((b) => b.classList.toggle("on", b.dataset.day === k));
       const lines = d.days[k].split("\n").filter((l) => l.trim());
       const L = $("[data-list]", C);
       L.innerHTML = lines.map((l, i) => { const e = matchExercise(l); return `<div class="ex-row"><label class="ex reveal in" style="--i:${i}"><input type="checkbox"><span class="ex-box">${icon("check")}</span><span>${esc(l)}</span></label>
-        ${e ? `<button type="button" class="ex-thumb" data-ex="${e.id}" aria-label="Ver ${esc(e.name)}"><img src="${imgOf(e)}" alt="" loading="lazy"></button>` : ""}</div>`; }).join("");
+        ${e ? `<button type="button" class="ex-thumb" data-ex="${esc(e.id)}" aria-label="Ver ${esc(e.name)}"><img src="${esc(imgOf(e))}" alt="" loading="lazy"></button>` : ""}</div>`; }).join("");
       bindExerciseButtons(L);
     };
-    C.innerHTML = `<div class="seg scroll reveal">${days.map((k) => `<button data-day="${k}">${DAY_LABEL[k]}${k === todayKey ? " •" : ""}</button>`).join("")}</div>
+    C.innerHTML = `<div class="seg scroll reveal">${days.map((k) => `<button data-day="${k}">${DAY_LABEL[k]}${k === todayK ? " •" : ""}</button>`).join("")}</div>
       <div class="card reveal"><div class="ex-list" data-list></div></div>
       ${d.notes ? `<div class="card reveal mt"><h4>Notas</h4><p class="pre muted">${esc(d.notes)}</p></div>` : ""}
+      <a href="#/app/ejercicios" class="card link-card reveal mt">${icon("grid")}<span class="grow"><b>Biblioteca de ejercicios</b><small>Cómo se hace cada ejercicio</small></span>${icon("chevron")}</a>
       <div class="btn-row mt reveal"><button class="btn btn-ghost" data-pdf>${icon("download")} Descargar PDF</button><button class="btn btn-ghost" data-xlsx>${icon("download")} Excel</button></div>`;
     if (d?.pdf) { C.insertAdjacentHTML("afterbegin", `<div class="card reveal mb-s" data-pdfview></div>`); mountPdfViewer($("[data-pdfview]", C), { memberId: S.id, kind: "routine", meta: d.pdf, title: "rutina" }); }
     $$("[data-day]", C).forEach((b) => (b.onclick = () => pick(b.dataset.day)));
     $("[data-pdf]", C).onclick = () => exportPlan("pdf", "routine", d, S.member);
     $("[data-xlsx]", C).onclick = () => exportPlan("xlsx", "routine", d, S.member);
-    pick(days.includes(todayKey) ? todayKey : days[0]);
+    pick(days.includes(todayK) ? todayK : days[0]);
   },
 
+  // Secundario: contador de macros («¿Comiste algo fuera del plan?»). #/app/macros/AAAA-MM-DD abre ese día.
   async macros(el, S) {
-    // #/app/macros/AAAA-MM-DD abre ese día (lo usa el aviso de "tu coach comentó tu diario")
-    const stop = await mountMacros(el, S, back("Mis macros"), S.arg);
-    // Si ya cambió de sección mientras cargaba, se deja de escuchar
-    if (S.section !== "macros") stop?.(); else S.macroUnsub = stop;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(S.arg || "") ? S.arg : "";
+    const stop = await mountMacros(el, S, back("Fuera del plan", `#/app/hoy${day ? "/" + day : ""}`), S.arg);
+    keepUnsub(S, "macros", stop);
   },
 
   async ejercicios(el, S) {
@@ -256,45 +231,27 @@ const SECTIONS = {
     bindExerciseButtons(el);
   },
 
-  async chat(el, S) {
-    el.innerHTML = `${back("Chat con coach")}
-      <div class="chat card"><div class="chat-msgs" data-msgs><div class="center pad"><span class="spinner"></span></div></div>
-      <form class="chat-form"><input name="t" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="1000"><button class="icon-btn metal" aria-label="Enviar">${icon("send")}</button></form></div>`;
-    const box = $("[data-msgs]", el);
-    S.chatUnsub = onSnapshot(query(collection(db, "chats", S.id, "messages"), orderBy("at", "asc")), (snap) => {
-      box.innerHTML = snap.docs.map((d) => d.data()).map((m) => `<div class="msg ${m.from === "member" ? "me" : ""}"><p>${esc(m.text)}</p><small>${timeAgo(m.at)}</small></div>`).join("")
-        || `<p class="muted center pad">Escríbele a tu coach: dudas de tu rutina, dieta o reservas.</p>`;
-      box.scrollTop = box.scrollHeight;
-      setDoc(doc(db, "chats", S.id), { unreadMember: 0 }, { merge: true }).catch(() => {});
-    });
-    const f = $(".chat-form", el);
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const text = f.t.value.trim(); if (!text) return;
-      f.t.value = "";
-      await addDoc(collection(db, "chats", S.id, "messages"), { from: "member", text, at: serverTimestamp() });
-      await setDoc(doc(db, "chats", S.id), { memberId: S.id, name: S.member.name, lastMsg: text, lastAt: serverTimestamp(), unreadAdmin: increment(1) }, { merge: true });
-      notify("admin", `Mensaje de ${S.member.name}`, text.slice(0, 120), "chat");
-    };
-  },
-
   async perfil(el, S) {
     const m = S.member;
+    const ck = checkStatus(m);
     el.innerHTML = `${back("Mi perfil")}
       <div class="card reveal profile">
-        <label class="avatar-edit" title="Cambiar foto"><div class="avatar xl">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc(m.name[0])}</div>
+        <label class="avatar-edit" title="Cambiar foto"><div class="avatar xl">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc(String(m.name || "·")[0])}</div>
           <span class="avatar-cam">${icon("camera")}</span><input type="file" accept="image/*" data-av hidden></label>
         <h3>${esc(m.name)}</h3><p class="muted mono">${esc(S.id)}</p>
-        <div class="kv"><span>Plan</span><b>${esc(m.plan || "—")}</b></div>
+        <div class="kv"><span>Servicio</span><b>${esc(m.service || m.plan || "—")}</b></div>
         <div class="kv"><span>Vigencia</span><b>${m.paidUntil ? fmtDate(m.paidUntil) : "—"}</b></div>
+        ${m.coachName ? `<div class="kv"><span>Mi coach</span><b>${esc(m.coachName)}</b></div>` : ""}
+        <div class="kv"><span>Próximo check</span><b>${esc(fmtDate(ck.next))}</b></div>
         <div class="kv"><span>Miembro desde</span><b>${fmtDate(m.createdAt)}</b></div></div>
-      <form class="card form reveal" data-pf novalidate><h3 class="h3">Mis datos de contacto</h3>
+      <div class="reveal mt">${wa(S, { label: "WhatsApp a mi coach", cls: "btn btn-metal w100" })}</div>
+      <form class="card form reveal mt" data-pf novalidate><h3 class="h3">Mis datos de contacto</h3>
         <label class="field"><span>Correo electrónico</span><div class="input">${icon("send")}<input name="email" type="email" inputmode="email" value="${esc(m.email || "")}" placeholder="tucorreo@ejemplo.com"></div></label>
         <label class="field"><span>Celular (WhatsApp) *</span><div class="input">${icon("phone")}<input name="phone" type="tel" inputmode="tel" value="${esc(m.phone || "")}"></div></label>
         <label class="field"><span>Contacto de emergencia</span><div class="input">${icon("user")}<input name="emergencyName" value="${esc(m.emergencyName || "")}" placeholder="Nombre"></div></label>
         <label class="field"><span>Teléfono de emergencia</span><div class="input">${icon("phone")}<input name="emergencyPhone" type="tel" inputmode="tel" value="${esc(m.emergencyPhone || "")}"></div></label>
         <button type="submit" class="btn btn-metal w100" data-submit>${icon("check")} Guardar cambios</button></form>
-      <div class="card reveal mt"><h3 class="h3">Mi ficha</h3>${profileFactsHTML(m)}<p class="muted small mt-s">Tu ficha, medidas y progreso solo los modifica tu coach. Si algo cambió, avísale por el chat.</p></div>
+      <div class="card reveal mt"><h3 class="h3">Mi ficha</h3>${profileFactsHTML(m)}<p class="muted small mt-s">Tu ficha, medidas y progreso solo los modifica tu coach. Si algo cambió, avísale por WhatsApp.</p></div>
       <div class="card reveal stack mt">
         <button class="btn btn-ghost w100" data-notif>${icon("bell")} Activar notificaciones</button>
         <button class="btn btn-ghost w100" data-pw>${icon("lock")} Cambiar contraseña</button>
@@ -319,7 +276,7 @@ const SECTIONS = {
       if (emergencyPhone && emergencyPhone.length < 10) return toast("Teléfono de emergencia inválido", "err");
       const btn = $("[data-submit]", f); setBusy(btn, true, "Guardando…");
       try {
-        await updateDoc(doc(db, "members", S.id), { email, phone, emergencyName: f.emergencyName.value.trim(), emergencyPhone, profileUpdatedAt: serverTimestamp() });
+        await updateDoc(doc(db, "members", S.id), { email, phone, emergencyName: f.emergencyName.value.trim().slice(0, 79), emergencyPhone, profileUpdatedAt: serverTimestamp() });
         notify("admin", "Perfil actualizado", `${m.name} actualizó sus datos de contacto`, "team");
         toast("Datos guardados");
       } catch (err) { console.error(err); toast("No se pudo guardar", "err"); }
@@ -328,40 +285,37 @@ const SECTIONS = {
     $("[data-out]", el).onclick = async () => { await signOut(auth); location.hash = "#/"; };
     // Requisito de App Store / Google Play: el socio puede pedir que se borre su cuenta y sus datos
     $("[data-del]", el).onclick = async () => {
-      if (!(await confirmDialog("¿Eliminar tu cuenta y tus datos (rutina, dieta, progreso, fotos y chat)? Tu coach la eliminará en un máximo de 7 días y se cerrará tu sesión.", "Sí, eliminar"))) return;
+      if (!(await confirmDialog("¿Eliminar tu cuenta y tus datos (rutina, dieta, progreso, checks y fotos)? Tu coach la eliminará en un máximo de 7 días y se cerrará tu sesión.", "Sí, eliminar"))) return;
       try {
         await notify("admin", "Solicitud de eliminación de cuenta", `${S.member.name} (${S.id}) pidió eliminar su cuenta y sus datos desde la app. Elimínalo en Clientes antes de 7 días.`, "team");
-        await addDoc(collection(db, "chats", S.id, "messages"), { from: "member", text: "Solicito eliminar mi cuenta y todos mis datos.", at: serverTimestamp() }).catch(() => {});
         toast("Solicitud enviada. Tu coach eliminará tu cuenta.");
         await signOut(auth); location.hash = "#/";
       } catch (err) { console.error(err); toast("No se pudo enviar. Escríbele a tu coach.", "err"); }
     };
     $("[data-notif]", el).onclick = async () => {
       if (!("Notification" in window)) return toast("Tu navegador no soporta notificaciones", "err");
-      const p = await Notification.requestPermission();
+      await Notification.requestPermission();
       await enableNotifications(`member:${S.id}`);
     };
     $("[data-pw]", el).onclick = () => changePasswordDialog();
   },
 };
 
-function chip(status, past) {
-  const s = status === "confirmada" && past ? "completada" : status;
-  return `<span class="chip chip-${s}">${{ pendiente: "Pendiente", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada" }[s]}</span>`;
-}
-
 export async function loadProgress(id) {
   const s = await getDocs(collection(db, "members", id, "progress"));
-  return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
+// Compatibilidad: el panel aún puede cancelar reservas viejas (los clientes ya no reservan).
+// Se calcula aquí el id del cupo para no depender de views/reserva.js.
+const slotIdOf = (date, cls, time) => `${date}__${encodeURIComponent(cls)}__${String(time).replace(":", "")}`;
 export async function cancelReservation(r) {
   await runTransaction(db, async (tx) => {
     // Se relee la reserva: si ya estaba cancelada (por el coach u otra pestaña) no se libera el lugar dos veces
     const rRef = doc(db, "reservations", r.id || r.code);
     const cur = await tx.get(rRef);
     if (!cur.exists() || cur.data().status === "cancelada") return;
-    const sRef = doc(db, "slots", slotId(r.date, r.className, r.time));
+    const sRef = doc(db, "slots", slotIdOf(r.date, r.className, r.time));
     const s = await tx.get(sRef);
     const used = (s.exists() && s.data().n) || 0;
     if (used > 0) tx.update(sRef, { n: used - 1, ref: rRef.id });
