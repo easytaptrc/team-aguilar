@@ -52,7 +52,6 @@ export async function render(root) {
         ${socials.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${n}">${icon(n)}</a>`).join("")}
         ${loc ? `<a class="hero-loc" href="${esc(mapUrl)}" target="_blank" rel="noopener">${pin()}<span>${esc(loc)}</span></a>` : ""}
       </nav>
-      <a href="#/admin" class="hero-coach">Acceso coach</a>
     </footer>
   </section>`;
 

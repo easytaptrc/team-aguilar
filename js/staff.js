@@ -95,7 +95,7 @@ async function createAccount(email, pw) {
 }
 
 function shareStaffDialog({ name, user, pw, phone, role }) {
-  const url = location.origin + location.pathname.replace(/index\.html$/, "") + "#/admin";
+  const url = location.origin + location.pathname.replace(/index\.html$/, "") + "coach";
   const msg = `Hola ${name.split(" ")[0]}, ya tienes acceso al panel de ${CONFIG.gymName} como ${ROLES[role]}.\n\nEntra aquí: ${url}\nUsuario: *${user}*\nContraseña temporal: *${pw}*\n\nCámbiala al entrar (Configuración → Cambiar contraseña).`;
   const d = modal(`<div class="center"><div class="check-burst">${icon("check")}</div><h3 class="h3">Cuenta creada</h3>
     <p class="muted">${esc(name)} · ${esc(ROLES[role])}</p>
