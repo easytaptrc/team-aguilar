@@ -6,6 +6,7 @@ import { BUILTIN, lookupBarcode, scanBarcode, clearCoachFoods, norm } from "./fo
 import {
   parseTargets, sumItems, adherence, adherenceClass, ringHTML, macroBarsHTML, mealsHTML, weekBarsHTML, goalFactor, macroSplit, foodlogRef, todayKey,
 } from "./nutrition.js";
+import { dietForDay, dayKeyOf } from "./plan-model.js";
 
 export { parseTargets };
 // Suma días con el calendario (no con milisegundos): no se salta ni repite días en cambios de horario
@@ -75,19 +76,19 @@ export async function coachDiarioTab(c, S, m) {
     getDoc(doc(db, "members", m.id, "plan", "diet")).catch(() => null),
     getDocs(query(collection(db, "members", m.id, "foodlog"), where("date", ">=", from))).catch((e) => { console.warn(e); return null; }),
   ]);
-  const tgt = parseTargets(dietSnap?.data());
+  // Cada fecha se compara con el protocolo que le toca a ese día de la semana
+  const diet = dietSnap?.data(), on = (k) => dietForDay(diet, dayKeyOf(k)), tgtOn = (k) => parseTargets(on(k)), mealsN = (k) => (on(k)?.meals || []).length;
+  const tgt = tgtOn(todayKey());
   const logs = new Map((logsSnap?.docs || []).map((d) => [d.id, d.data()]));
   const keys = Array.from({ length: 14 }, (_, i) => addDays(todayKey(), i - 13));
-  const planMeals = dietSnap?.data()?.meals || [];
-  const mealsInPlan = planMeals.length;
-  const days = keys.map((k) => ({ date: k, ...sumItems(logs.get(k)?.items), comp: planCompliance(logs.get(k), mealsInPlan), today: k === todayKey() }));
+  const days = keys.map((k) => ({ date: k, ...sumItems(logs.get(k)?.items), comp: planCompliance(logs.get(k), mealsN(k)), today: k === todayKey() }));
   const logged = [...logs.entries()].filter(([, v]) => v.items?.length || Object.values(v.done || {}).some(Boolean) || v.coachNote).sort((a, b) => b[0].localeCompare(a[0]));
   const compDays = days.filter((d) => d.comp != null);
   const weekComp = (arr) => (arr.length ? Math.round(arr.reduce((a, d) => a + (d.comp || 0), 0) / arr.length) : null);
   const comp7 = weekComp(compDays.slice(-7)), comp14 = weekComp(compDays);
   const last14 = days.filter((d) => d.kcal > 0);
   const avg = last14.length ? sumItems(last14.map((d) => ({ kcal: d.kcal / last14.length, p: d.p / last14.length, c: d.c / last14.length, f: d.f / last14.length }))) : null;
-  const inRange = last14.filter((d) => adherenceClass(adherence(d, tgt)) === "ok").length;
+  const inRange = last14.filter((d) => adherenceClass(adherence(d, tgtOn(d.date))) === "ok").length;
   S.diarioSel ??= {};
   let sel = S.diarioSel[m.id] || logged[0]?.[0] || todayKey();
 
@@ -104,8 +105,8 @@ export async function coachDiarioTab(c, S, m) {
           ${weekBarsHTML(days, tgt)}
           ${!tgt ? `<p class="small muted mt-s">Define las metas en la pestaña <a class="link" href="#/admin/cliente/${m.id}/dieta">Dieta</a> para medir el apego.</p>` : ""}</div>
         <div class="card reveal"><h3 class="h3">Días registrados</h3>
-          <div class="list scroll-y">${logged.map(([k, v]) => { const t = sumItems(v.items); const pct = adherence(t, tgt); return `<button type="button" class="li day-li ${k === sel ? "on" : ""}" data-day="${k}">
-            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${planCompliance(v, mealsInPlan) != null ? `Plan ${planCompliance(v, mealsInPlan)} %` : "Sin plan"}${(v.items || []).length ? ` · ${v.items.length} extra (${t.kcal} kcal)` : ""}${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
+          <div class="list scroll-y">${logged.map(([k, v]) => { const t = sumItems(v.items); const pct = adherence(t, tgtOn(k)); return `<button type="button" class="li day-li ${k === sel ? "on" : ""}" data-day="${k}">
+            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${planCompliance(v, mealsN(k)) != null ? `Plan ${planCompliance(v, mealsN(k))} %` : "Sin plan"}${(v.items || []).length ? ` · ${v.items.length} extra (${t.kcal} kcal)` : ""}${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
             ${pct != null ? `<span class="chip-mini ${adherenceClass(pct)}">${pct} %</span>` : ""}</button>`; }).join("") || `<p class="muted small">Aún no registra comidas. Pídele que use «Macros» en su app.</p>`}</div>
           ${m.phone ? `<a class="btn btn-ghost w100 mt-s" target="_blank" rel="noopener" href="${waLink(m.phone, `¡Hola ${m.name.split(" ")[0]}! 🐯 Recuerda registrar tus comidas de hoy en la app de ${CONFIG.gymName} (sección Macros). Así ajustamos tu plan con datos reales 💪`)}">${icon("whatsapp")} Recordarle por WhatsApp</a>` : ""}</div>
       </div>
@@ -117,9 +118,9 @@ export async function coachDiarioTab(c, S, m) {
     sel = k; S.diarioSel[m.id] = k;
     $$("[data-day]", c).forEach((b) => b.classList.toggle("on", b.dataset.day === k));
     const v = logs.get(k) || { items: [] };
-    const tot = sumItems(v.items);
+    const tot = sumItems(v.items), proto = on(k), planMeals = proto?.meals || [], tgt = tgtOn(k);
     view.innerHTML = `<div class="row between wrap gap"><h3 class="h3">${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</h3><span class="muted small">${v.updatedAt ? `Actualizado ${timeAgo(v.updatedAt)}` : ""}</span></div>
-      ${planMeals.length ? `<div class="plan-check mt-s"><b class="small">Comidas del plan · ${planCompliance(v, planMeals.length) ?? 0} %</b>
+      ${planMeals.length ? `<div class="plan-check mt-s"><b class="small">${esc(proto.name)} · ${planCompliance(v, planMeals.length) ?? 0} %</b>
         ${planMeals.map((x, i) => `<div class="pc-row ${v.done?.[i] ? "on" : ""}">${icon(v.done?.[i] ? "check" : "x")}<span>${esc(x.name || `Comida ${i + 1}`)}</span></div>`).join("")}</div>` : ""}
       ${tot.kcal ? `<p class="small muted mt-s">Además registró alimentos fuera del plan:</p>` : ""}
       <div class="macro-hero compact">${ringHTML(tot, tgt, { size: 140 })}<div class="macro-side">${macroBarsHTML(tot, tgt)}
@@ -169,12 +170,13 @@ async function diariosSection(el, S) {
   const rows = await Promise.all(active.map(async (m) => {
     const [log, plan] = await Promise.all([
       getDoc(foodlogRef(m.id, S.dDate)).then((s) => s.data()).catch(() => null),
-      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : getDoc(doc(db, "members", m.id, "plan", "diet")).then((s) => { const p = { tgt: parseTargets(s.data()), meals: (s.data()?.meals || []).length }; S.tgtCache.set(m.id, p); return p; }).catch(() => ({ tgt: null, meals: 0 })),
+      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : getDoc(doc(db, "members", m.id, "plan", "diet")).then((s) => { S.tgtCache.set(m.id, s.data() || null); return s.data(); }).catch(() => null),
     ]);
-    const tot = sumItems(log?.items), tgt = plan?.tgt || null;
-    const comp = planCompliance(log, plan?.meals);
+    const proto = dietForDay(plan, dayKeyOf(S.dDate)), meals = (proto?.meals || []).length;
+    const tot = sumItems(log?.items), tgt = parseTargets(proto);
+    const comp = planCompliance(log, meals);
     const marked = Object.values(log?.done || {}).filter(Boolean).length;
-    return { m, log, tgt, tot, comp, marked, meals: plan?.meals || 0, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
+    return { m, log, tgt, tot, comp, marked, meals, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
   }));
   const body = $("[data-dbody]", el); if (!body || S.dDate !== want || !body.isConnected) return;
   const withLog = rows.filter((r) => r.n), without = rows.filter((r) => !r.n);
@@ -193,7 +195,7 @@ async function diariosSection(el, S) {
         <td><a href="#/admin/cliente/${esc(r.m.id)}/diario"><b>${esc(r.m.name)}</b></a><small class="block muted">${r.log?.updatedAt ? timeAgo(r.log.updatedAt) : ""}</small></td>
         <td>${r.comp != null ? `<span class="chip-mini ${compClass(r.comp)}">${r.comp} %</span><small class="block muted">${r.marked}/${r.meals} comidas</small>` : `<span class="muted small">sin plan</span>`}</td>
         <td>${r.tot.kcal ? `<b>${r.tot.kcal}</b> kcal<small class="block muted">P ${r.tot.p} · C ${r.tot.c} · G ${r.tot.f}</small>` : "—"}</td>
-        <td>${r.pct != null ? `<span class="chip-mini ${adherenceClass(r.pct)}">${r.pct} %</span>` : `<span class="muted small">sin meta</span>`}</td>
+        <td>${r.pct != null ? `<span class="chip-mini ${adherenceClass(r.pct)}">${r.pct} %</span>` : `—`}</td>
         <td class="small">${((Number(r.log?.water) || 0) / 1000).toFixed(1)} L</td>
         <td class="small">${r.log?.note ? "📝" : ""}${r.log?.coachNote ? " 💬" : ""}</td>
         <td class="actions"><a class="icon-btn sm" href="#/admin/cliente/${r.m.id}/diario" title="Ver diario">${icon("chevron")}</a></td></tr>`).join("") || `<tr><td colspan="7" class="center muted pad">Nadie ha registrado comidas este día</td></tr>`}</tbody></table></div>

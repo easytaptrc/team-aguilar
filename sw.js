@@ -1,7 +1,7 @@
 // Service Worker: caché offline + notificaciones push (FCM)
-const CACHE = "ta-v4";
+const CACHE = "ta-v5";
 const ASSETS = [
-  "./", "index.html", "css/styles.css", "js/app.js", "js/ui.js", "js/firebase.js", "js/metrics.js", "js/docs.js", "js/reminders.js", "js/pdfplan.js", "js/install.js", "js/exercises.js", "js/foods.js", "js/nutrition.js", "js/nutrition-admin.js", "css/nutrition.css", "css/theme.css", "js/stars.js", "js/views/backup.js", "js/views/home.js", "js/views/team.js", "js/views/client.js", "js/views/admin.js", "assets/logo.jpg", "assets/tigre.png", "assets/icon-96.png", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "manifest.json", "js/roles.js", "js/coaching.js", "js/tasks.js", "js/staff.js", "js/templates.js", "js/reports.js", "js/checks.js", "js/foods-admin.js", "css/coach-v2.css", "css/reports.css",
+  "./", "index.html", "css/styles.css", "js/app.js", "js/ui.js", "js/firebase.js", "js/metrics.js", "js/docs.js", "js/reminders.js", "js/pdfplan.js", "js/install.js", "js/exercises.js", "js/foods.js", "js/nutrition.js", "js/nutrition-admin.js", "css/nutrition.css", "css/theme.css", "js/stars.js", "js/views/backup.js", "js/views/home.js", "js/views/team.js", "js/views/client.js", "js/views/admin.js", "assets/logo.jpg", "assets/tigre.png", "assets/icon-96.png", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "manifest.json", "js/roles.js", "js/coaching.js", "js/tasks.js", "js/staff.js", "js/templates.js", "js/plan-model.js", "js/plan-parser.js", "js/plan-core.js", "js/plan-editor.js", "js/plan-view.js", "css/plans.css", "css/client-v2.css", "js/reports.js", "js/checks.js", "js/foods-admin.js", "css/coach-v2.css", "css/reports.css",
 ];
 
 // Cada archivo se guarda por separado: si alguno falta en el servidor, los demás sí quedan disponibles

@@ -1,5 +1,7 @@
 // Exportar e importar rutinas / dietas (PDF, Excel, CSV, Word, texto, imagen)
 import { CONFIG, toast, fmtDate, ymd, saveBlob } from "./ui.js";
+import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, daysOfTab, daysText } from "./plan-model.js";
+export { DAYS_ORDER, DAY_LABEL };
 
 const LIBS = {
   jspdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
@@ -20,25 +22,34 @@ export function loadScript(key) {
   }));
 }
 
-export const DAYS_ORDER = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
-export const DAY_LABEL = { lunes: "Lunes", martes: "Martes", miercoles: "Miércoles", jueves: "Jueves", viernes: "Viernes", sabado: "Sábado", domingo: "Domingo" };
-
 /* ================= EXPORTAR ================= */
 const lines = (t) => String(t || "").split("\n").map((l) => l.trim()).filter(Boolean);
 const slug = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
 
-/** Filas [sección, contenido] comunes a Excel / CSV / texto */
+/** Bloques comunes a todos los formatos: [{ title, sub, items:[{ head, lines }], notes }]. Un bloque por protocolo o sesión. */
+function blocksOf(kind, data) {
+  const n = kind === "routine" ? normalizeRoutine(data) : normalizeDiet(data);
+  return { notes: lines(n.notes), blocks: n.tabs.map((t) => {
+    const days = daysText(daysOfTab(n, t.id));
+    if (kind === "routine") {
+      const ls = lines(t.text);
+      return { title: days && days !== t.name ? `${days} — ${t.name}` : t.name, sub: "", numbered: true,
+        items: [{ head: "", lines: ls.length ? ls : t.type === "descanso" ? ["Descanso"] : [] }, ...(t.cardio ? [{ head: "Cardio", lines: lines(t.cardio) }] : [])], notes: lines(t.notes) };
+    }
+    return { title: n.tabs.length > 1 ? (days && days !== t.name ? `${t.name} (${days})` : t.name) : "", sub: [t.calories && `Calorías: ${t.calories}`, t.macros && `Macros: ${t.macros}`].filter(Boolean).join("     "),
+      items: t.meals.map((m) => ({ head: m.name, lines: lines(m.text) })), notes: lines(t.notes) };
+  }) };
+}
+/** Filas [sección, contenido] para Excel / CSV */
 function rowsOf(kind, data) {
-  const rows = [];
-  if (kind === "routine") {
-    DAYS_ORDER.forEach((k) => { const l = lines(data.days?.[k]); if (l.length) l.forEach((x) => rows.push([DAY_LABEL[k], x])); else rows.push([DAY_LABEL[k], "Descanso"]); });
-    lines(data.notes).forEach((x) => rows.push(["Notas", x]));
-  } else {
-    if (data.calories) rows.push(["Calorías", data.calories]);
-    if (data.macros) rows.push(["Macros", data.macros]);
-    (data.meals || []).forEach((m) => { const l = lines(m.text); (l.length ? l : [""]).forEach((x) => rows.push([m.name, x])); });
-    lines(data.notes).forEach((x) => rows.push(["Indicaciones", x]));
-  }
+  const rows = [], { blocks, notes } = blocksOf(kind, data);
+  blocks.forEach((b) => {
+    if (b.title) rows.push([b.title, ""]);
+    if (b.sub) b.sub.split("     ").forEach((x) => { const [k, ...v] = x.split(": "); rows.push([k, v.join(": ")]); });
+    b.items.forEach((it) => (it.lines.length ? it.lines : [""]).forEach((x) => rows.push([it.head, x])));
+    b.notes.forEach((x) => rows.push(["Notas", x]));
+  });
+  notes.forEach((x) => rows.push(["Indicaciones generales", x]));
   return rows;
 }
 const titleOf = (kind) => (kind === "routine" ? "Rutina de entrenamiento" : "Plan de alimentación");
@@ -59,7 +70,7 @@ export async function exportPlan(format, kind, data, member) {
   try {
     if (format === "pdf") return await exportPDF(kind, data, member);
     const rows = rowsOf(kind, data);
-    const head = [kind === "routine" ? "Día" : "Comida", kind === "routine" ? "Ejercicio" : "Alimentos / porciones"];
+    const head = [kind === "routine" ? "Sesión" : "Comida", kind === "routine" ? "Ejercicio" : "Alimentos / porciones"];
     if (format === "xlsx") {
       await loadScript("xlsx");
       const X = window.XLSX;
@@ -84,15 +95,15 @@ export async function exportPlan(format, kind, data, member) {
 
 export function planToText(kind, data, member) {
   const out = [`${CONFIG.gymName.toUpperCase()} — ${titleOf(kind)}`, member?.name ? `Cliente: ${member.name}` : "", `Fecha: ${fmtDate(new Date())}`, ""];
-  if (kind === "routine") {
-    DAYS_ORDER.forEach((k) => { const l = lines(data.days?.[k]); out.push(`*${DAY_LABEL[k]}*`, ...(l.length ? l.map((x) => `• ${x}`) : ["Descanso"]), ""); });
-  } else {
-    if (data.calories) out.push(`Calorías: ${data.calories}`);
-    if (data.macros) out.push(`Macros: ${data.macros}`);
-    if (data.calories || data.macros) out.push("");
-    (data.meals || []).forEach((m) => out.push(`*${m.name}*`, ...lines(m.text).map((x) => `• ${x}`), ""));
-  }
-  if (lines(data.notes).length) out.push(kind === "routine" ? "*Notas*" : "*Indicaciones*", ...lines(data.notes));
+  const { blocks, notes } = blocksOf(kind, data);
+  blocks.forEach((b) => {
+    if (b.title) out.push(`*${kind === "diet" ? b.title.toUpperCase() : b.title}*`);
+    if (b.sub) out.push(...b.sub.split("     "), "");
+    b.items.forEach((it) => { if (it.head) out.push(kind === "diet" ? `*${it.head}*` : `${it.head}:`); out.push(...it.lines.map((x) => `• ${x}`)); if (kind === "diet") out.push(""); });
+    if (b.notes.length) out.push(`Notas: ${b.notes.join("\n")}`);
+    out.push("");
+  });
+  if (notes.length) out.push("*Indicaciones generales*", ...notes);
   return out.filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n").trim();
 }
 
@@ -113,35 +124,23 @@ async function exportPDF(kind, data, member) {
 
   let y = 120;
   pdf.setTextColor(30, 30, 30);
-  if (kind === "diet" && (data.calories || data.macros)) {
-    pdf.setFontSize(11); pdf.setFont("helvetica", "bold");
-    pdf.text([data.calories ? `Calorías: ${data.calories}` : "", data.macros ? `Macros: ${data.macros}` : ""].filter(Boolean).join("     "), 40, y);
-    y += 16;
-  }
-  const body = [];
-  if (kind === "routine") {
-    DAYS_ORDER.forEach((k) => {
-      const l = lines(data.days?.[k]);
-      body.push([{ content: DAY_LABEL[k].toUpperCase(), colSpan: 2, styles: { fillColor: [25, 25, 25], textColor: 240, fontStyle: "bold" } }]);
-      if (!l.length) body.push(["", "Descanso"]);
-      l.forEach((x, i) => body.push([String(i + 1), x]));
-    });
-  } else {
-    (data.meals || []).forEach((m) => {
-      body.push([{ content: m.name.toUpperCase(), colSpan: 2, styles: { fillColor: [25, 25, 25], textColor: 240, fontStyle: "bold" } }]);
-      lines(m.text).forEach((x) => body.push(["•", x]));
-    });
-  }
+  const body = [], { blocks, notes } = blocksOf(kind, data);
+  const bar = (content, dark) => body.push([{ content, colSpan: 2, styles: dark ? { fillColor: [25, 25, 25], textColor: 240, fontStyle: "bold" } : { fillColor: [232, 232, 232], textColor: 30, fontStyle: "bold" } }]);
+  blocks.forEach((b) => {
+    if (b.title) bar(b.title.toUpperCase(), true);
+    if (b.sub) body.push([{ content: b.sub, colSpan: 2, styles: { fontStyle: "bold" } }]);
+    b.items.forEach((it) => { if (it.head) bar(it.head.toUpperCase(), !b.title); it.lines.forEach((x, i) => body.push([b.numbered && !it.head && it.lines.length > 1 ? String(i + 1) : "•", x])); });
+    if (b.notes.length) body.push([{ content: `Notas: ${b.notes.join("\n")}`, colSpan: 2, styles: { textColor: [90, 90, 90], fontStyle: "italic" } }]);
+  });
   pdf.autoTable({
     startY: y, body, theme: "grid", margin: { left: 40, right: 40 },
     styles: { fontSize: 10.5, cellPadding: 6, lineColor: [215, 215, 215], textColor: [30, 30, 30] },
     columnStyles: { 0: { cellWidth: 28, halign: "center", textColor: [120, 120, 120] } },
   });
-  const notes = lines(data.notes);
   if (notes.length) {
     let ny = pdf.lastAutoTable.finalY + 22;
     if (ny > pdf.internal.pageSize.getHeight() - 80) { pdf.addPage(); ny = 50; }
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(12); pdf.text(kind === "routine" ? "Notas" : "Indicaciones", 40, ny);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(12); pdf.text("Indicaciones generales", 40, ny);
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(10.5);
     pdf.text(pdf.splitTextToSize(notes.join("\n"), W - 80), 40, ny + 16);
   }
@@ -185,9 +184,11 @@ async function pdfToText(file, onProgress) {
       const y = Math.round(it.transform[5]);
       let row = rows.find((r) => Math.abs(r.y - y) <= 3);
       if (!row) rows.push((row = { y, items: [] }));
-      row.items.push({ x: it.transform[4], s: it.str });
+      row.items.push({ x: it.transform[4], w: it.width || 0, h: Math.abs(it.transform[3]) || 10, s: it.str });
     });
-    rows.sort((a, b) => b.y - a.y).forEach((r) => out.push(r.items.sort((a, b) => a.x - b.x).map((i) => i.s).join(" ").replace(/\s+/g, " ").trim()));
+    rows.sort((a, b) => b.y - a.y).forEach((r) => out.push(r.items.sort((a, b) => a.x - b.x)
+      .map((it, i, l) => { const p = l[i - 1]; if (!p) return it.s; const gap = it.x - (p.x + p.w); return (gap > Math.max(12, it.h * 1.4) ? " | " : gap > it.h * 0.12 ? " " : "") + it.s; })
+      .join("").replace(/\s+/g, " ").replace(/^\s*([•▪●○*\-–])\s*\|\s*/, "$1 ").trim()));
     out.push("");
   }
   const text = out.join("\n").trim();
@@ -217,15 +218,9 @@ function csvToText(csv) {
   });
   return rowsToText(rows);
 }
-// Filas de tabla → renglones "Celda1: celda2 celda3"
-const HEADER_RX = /^(d[ií]as?|ejercicios?|series|reps|repeticiones|peso|carga|descanso|comidas?|alimentos?|porci[oó]n|porciones|cantidad|hora|horario|notas?|tiempo|tempo|rir|rpe|grupo muscular|m[uú]sculo)$/i;
+// Filas de tabla → renglones "celda 1 | celda 2 | celda 3" (el lector de planes entiende las columnas)
 function rowsToText(rows) {
-  const clean = rows.map((r) => r.map((c) => String(c).trim()).filter(Boolean)).filter((r) => r.length);
-  // Quita la fila de encabezados de la tabla (Día | Ejercicio | Series…)
-  if (clean.length > 1 && clean[0].length > 1 && clean[0].every((c) => HEADER_RX.test(c))) clean.shift();
-  return clean
-    .map((r) => (r.length > 1 ? `${r[0]}: ${r.slice(1).join(" — ")}` : r[0]))
-    .join("\n");
+  return rows.map((r) => { const c = r.map((x) => String(x).trim()); while (c.length && !c.at(-1)) c.pop(); return c.filter((x, i) => x || i > 0).join(" | "); }).filter(Boolean).join("\n");
 }
 
 async function imageToText(file, onProgress) {
@@ -235,66 +230,4 @@ async function imageToText(file, onProgress) {
     logger: (m) => m.status === "recognizing text" && onProgress(`Leyendo imagen… ${Math.round(m.progress * 100)}%`),
   });
   return data.text.trim();
-}
-
-/* ================= ACOMODAR TEXTO EN RUTINA / DIETA ================= */
-const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const DAY_RX = /^\s*[*#\-•\s]*(lunes|martes|miercoles|jueves|viernes|sabado|domingo|dia\s*([1-7]))\b\s*[:.\-–—)]?\s*/i;
-
-// Encabezado que manda el texto siguiente a Notas / Indicaciones
-const NOTES_RX = /^\s*[*#\-•\s]*(notas?|observaciones|indicaciones|recomendaciones|importante)\b\s*[:.\-–—)]?\s*/i;
-
-/** Reparte el texto por días si encuentra encabezados "Lunes", "Día 1", etc. */
-export function parseRoutine(text) {
-  const days = {}; const notes = []; let cur = null; let found = false;
-  text.split(/\r?\n/).forEach((raw) => {
-    const line = raw.normalize("NFC").trim(); // NFC: misma longitud que su versión sin acentos
-    if (!line) return;
-    const m = norm(line).match(DAY_RX);
-    if (m) {
-      found = true;
-      cur = m[2] ? DAYS_ORDER[Number(m[2]) - 1] : m[1];
-      const rest = line.slice(m[0].length).trim();
-      if (rest && !/^descanso$/i.test(rest)) (days[cur] ||= []).push(rest.replace(/^[—–-]\s*/, ""));
-      return;
-    }
-    const n = line.match(NOTES_RX);
-    if (n) { cur = null; const rest = line.slice(n[0].length).trim(); if (rest) notes.push(rest); return; }
-    const clean = line.replace(/^[•*\-–]\s*/, "");
-    if (cur && /^(descanso|rest|off|libre)\.?$/i.test(clean)) { days[cur] ||= []; return; } // día de descanso = vacío
-    if (cur) (days[cur] ||= []).push(clean); else notes.push(clean);
-  });
-  return { found, days: Object.fromEntries(Object.entries(days).filter(([, v]) => v.length).map(([k, v]) => [k, v.join("\n")])), notes: notes.join("\n") };
-}
-
-const MEAL_RX = /^\s*[*#\-•\s]*(desayuno|colaci[oó]n(?:\s*\d)?|media\s+ma[nñ]ana|almuerzo|comida\s*\d|comida|merienda|cena|snack(?:\s*\d)?|pre[\s-]?entreno|post[\s-]?entreno|antes de dormir)\b\s*[:.\-–—)]?\s*/i;
-
-/** Separa el texto por comidas si encuentra encabezados "Desayuno", "Comida", etc. */
-export function parseDiet(text) {
-  const meals = []; const notes = []; let cur = null; let calories = "", macros = "";
-  text.split(/\r?\n/).forEach((raw) => {
-    const line = raw.normalize("NFC").trim();
-    if (!line) return;
-    // 1) Encabezado de comida (antes que kcal/macros: "Desayuno (450 kcal)" sigue siendo comida)
-    const m = line.match(MEAL_RX);
-    if (m) {
-      const name = m[1].replace(/\s+/g, " ");
-      cur = { name: name[0].toUpperCase() + name.slice(1).toLowerCase(), text: [] };
-      meals.push(cur);
-      const rest = line.slice(m[0].length).trim();
-      if (rest) cur.text.push(rest.replace(/^[—–-]\s*/, ""));
-      return;
-    }
-    // 2) Calorías y macros totales: solo fuera de una comida o si el renglón lo dice explícitamente
-    const kc = line.match(/(\d[\d.,]*)\s*(kcal|calor[ií]as)/i);
-    if (kc && !calories && line.length < 60 && (!cur || /^(total|calor|plan|kcal)/i.test(line))) { calories = `${kc[1]} kcal`; return; }
-    if (!macros && line.length < 90 && /\d+\s*g/i.test(line) && (/^macros?\b/i.test(line) || (!cur && /prote[ií]na|carbohidrato|grasa/i.test(line)))) {
-      macros = line.replace(/^macros?\s*[:\-]\s*/i, ""); return;
-    }
-    const n = line.match(NOTES_RX);
-    if (n) { cur = null; const rest = line.slice(n[0].length).trim(); if (rest) notes.push(rest); return; }
-    const clean = line.replace(/^[•*\-–]\s*/, "");
-    if (cur) cur.text.push(clean); else notes.push(clean);
-  });
-  return { found: meals.length > 0, meals: meals.map((m) => ({ name: m.name, text: m.text.join("\n") })), notes: notes.join("\n"), calories, macros };
 }

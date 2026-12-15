@@ -5,6 +5,9 @@ import { tdee } from "./metrics.js";
 import {
   BUILTIN, CATEGORIES, nutrientsFor, loadCoachFoods, loadMyFoods, clearMyFoods, searchFoods, parseMealText, lookupBarcode, scanBarcode, gramsFor, norm,
 } from "./foods.js";
+import { parseKcal, parseMacroText, dayKeyOf, normalizeDiet, normalizeRoutine, dietForDay } from "./plan-model.js";
+import { sessionHTML, bindSession, notesHTML, weekTableHTML } from "./plan-view.js";
+export { parseKcal, parseMacroText };
 
 export const MEALS = [["desayuno", "Desayuno"], ["colacion1", "Colación AM"], ["comida", "Comida"], ["colacion2", "Colación PM"], ["cena", "Cena"], ["extra", "Extras / snacks"]];
 const MEAL_LABEL = Object.fromEntries(MEALS);
@@ -26,32 +29,6 @@ export function parseTargets(diet) {
   if (!kcal && p && c && f) kcal = Math.round(p * 4 + c * 4 + f * 9);
   if (!kcal || kcal < 500 || kcal > 10000) return null; // fuera de rango = texto mal leído, mejor sin meta
   return { kcal: Math.round(kcal), p: p || null, c: c || null, f: f || null, water: num(t.water) || null, fiber: num(t.fiber) || null, src: "coach" };
-}
-
-/** "1,900 kcal" · "1.900 kcal" · "1 900" · "1900" → 1900 */
-export function parseKcal(text) {
-  const s = String(text || "");
-  const thousands = s.match(/\b\d{1,2}[.,\s]\d{3}\b/);
-  const raw = thousands ? thousands[0].replace(/[.,\s]/g, "") : s.match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(",", ".");
-  return num(raw) ? Math.round(num(raw)) : null;
-}
-
-/** "P 150 g · C 190 g · G 55 g", "Proteína: 150 g, Carbs 190", "150 g de proteína"… → { p, c, f } */
-export function parseMacroText(text) {
-  // Se quitan las unidades primero: así la "g" de gramos nunca se confunde con "G" de grasa
-  const s = String(text || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-    .replace(/(\d)\s*(?:g|gr|grs|gramos)\b\.?/g, "$1");
-  const key = (w) => (/^(p|prot|proteinas?)$/.test(w) ? "p" : /^(c|ch|hc|carbs?|carbohidratos?|hidratos?)$/.test(w) ? "c" : /^(g|f|l|grasas?|lipidos?|fat)$/.test(w) ? "f" : null);
-  const out = { p: null, c: null, f: null };
-  // Palabra y después número: "P 150", "Proteína: 150"
-  for (const m of s.matchAll(/\b(proteinas?|prot|carbohidratos?|carbs?|hidratos?|grasas?|lipidos?|fat|ch|hc|[pcgfl])(?![a-z])\s*[:=]?\s*(\d+(?:[.,]\d+)?)/g)) {
-    const k = key(m[1]); if (k && out[k] == null) out[k] = num(m[2].replace(",", "."));
-  }
-  // Número y después palabra: "150 de proteína"
-  for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:de\s+)?(proteinas?|carbohidratos?|carbs?|hidratos?|grasas?|lipidos?)\b/g)) {
-    const k = key(m[2]); if (k && out[k] == null) out[k] = num(m[1].replace(",", "."));
-  }
-  return out;
 }
 
 /** Ajuste según el objetivo del socio */
@@ -161,6 +138,7 @@ export function weekBarsHTML(days, tgt) {
 }
 
 /* ================= Pantalla del socio ================= */
+/** tgt = metas de hoy; tgtFor("AAAA-MM-DD") = metas del protocolo que toca ese día (cambian entre días altos, bajos, descanso…) */
 export async function loadTargets(S) {
   const [dietSnap, progSnap] = await Promise.all([
     getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null),
@@ -168,9 +146,12 @@ export async function loadTargets(S) {
   ]);
   const diet = dietSnap?.data() || null;
   const weight = progSnap.filter((p) => p.weight).at(-1)?.weight || S.member.initWeight;
-  const tgt = parseTargets(diet) || estimateTargets(S.member, weight);
-  if (tgt && !tgt.water && weight) tgt.water = r1(weight * 0.035);
-  return { diet, tgt, weight };
+  const tgtFor = (date) => {
+    const tgt = parseTargets(dietForDay(diet, dayKeyOf(date))) || estimateTargets(S.member, weight);
+    if (tgt && !tgt.water && weight) tgt.water = r1(weight * 0.035);
+    return tgt;
+  };
+  return { diet, tgt: tgtFor(todayKey()), tgtFor, weight };
 }
 
 /** Tarjeta compacta para el inicio del socio */
@@ -204,8 +185,12 @@ export function dayCompliance(log, total) {
   if (!log || !total) return 0;
   return Math.min(100, Math.round((doneKeys(log).length / total) * 100));
 }
-/** Promedio de los 7 días (los que faltan cuentan 0 %) */
-export const weekCompliance = (pcts) => Math.round(pcts.slice(0, 7).reduce((a, b) => a + (Number(b) || 0), 0) / 7);
+/** Promedio de los 7 días. Sin marcar = 0 %; null = día sin protocolo asignado, no cuenta */
+export const weekCompliance = (pcts) => { const l = pcts.slice(0, 7).filter((p) => p !== null); return l.length ? Math.round(l.reduce((a, b) => a + (Number(b) || 0), 0) / l.length) : 0; };
+/** Comidas del protocolo que toca en una fecha */
+export const mealsOn = (diet, date) => planMeals(dietForDay(diet, dayKeyOf(date)));
+/** % de una fecha, o null si ese día no tenía comidas que cumplir */
+export const compliancePct = (diet, date, log, isToday) => { const t = mealsTotalFor(log, mealsOn(diet, date).length, isToday); return t ? dayCompliance(log, t) : null; };
 export const complianceClass = (pct) => (pct >= 80 ? "ok" : pct >= 50 ? "warn" : pct > 0 ? "err" : "");
 /** Las 7 claves AAAA-MM-DD que terminan en endKey */
 export const weekKeys = (endKey) => Array.from({ length: 7 }, (_, i) => { const d = parseYmd(endKey); d.setDate(d.getDate() - (6 - i)); return ymd(d); });
@@ -257,11 +242,18 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
       <button type="button" class="icon-btn sm" data-next aria-label="Día siguiente">${icon("chevron")}</button></div>
     <div data-hoy-body><div class="center pad"><span class="spinner"></span></div></div>`;
   const body = $("[data-hoy-body]", el);
-  const [dietSnap, tg] = await Promise.all([getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null), loadTargets(S).catch(() => ({ tgt: null }))]);
+  const [tg, routSnap] = await Promise.all([loadTargets(S).catch(() => ({ diet: null, tgt: null, tgtFor: () => null })), getDoc(doc(db, "members", S.id, "plan", "routine")).catch(() => null)]);
   if (!body.isConnected) return () => {};
-  const diet = dietSnap?.data?.() || null;
-  const meals = planMeals(diet);
-  const waterGoal = Math.round((tg?.tgt?.water || 2.5) * 1000);
+  const diet = tg.diet, dietN = normalizeDiet(diet), routN = normalizeRoutine(routSnap?.data?.());
+  // Lo que toca según el día de la semana de la fecha elegida
+  let proto = null, session = null, meals = [], waterGoal = 2500;
+  const pickDay = () => {
+    const k = dayKeyOf(st.date);
+    proto = dietN.tabs.find((t) => t.id === dietN.week[k]) || null;
+    session = routN.tabs.find((t) => t.id === routN.week[k]) || null;
+    meals = planMeals(proto); st.open.clear();
+    waterGoal = Math.round((tg.tgtFor(st.date)?.water || 2.5) * 1000);
+  };
 
   const isToday = () => st.date === todayKey();
   const total = () => mealsTotalFor(st.log, meals.length, isToday());
@@ -290,7 +282,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     $("[data-dlabel]", el).textContent = dayLabel(st.date);
     $("[data-dpick]", el).value = st.date;
     $("[data-next]", el).disabled = st.date >= todayKey();
-    st.log = null; st.ready = false;
+    st.log = null; st.ready = false; pickDay();
     st.unsub = onSnapshot(foodlogRef(S.id, st.date), (snap) => {
       st.log = snap.exists() ? snap.data() : null;
       st.needItems = needsItems(snap);
@@ -316,7 +308,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     body.innerHTML = `${meals.length ? `
       <div class="card hoy-hero reveal in">
         ${pctRingHTML(pct, { size: 112, sub: isToday() ? "hoy" : "del día" })}
-        <div class="grow"><b class="hoy-count">${done.size > tot ? tot : done.size} de ${tot} comidas</b>
+        <div class="grow">${dietN.tabs.length > 1 ? `<small class="pv-proto">${esc(proto.name)}</small>` : ""}<b class="hoy-count">${done.size > tot ? tot : done.size} de ${tot} comidas</b>
           <small class="muted">${pct >= 100 ? "¡Día completo!" : isToday() ? "Toca cada comida cuando la hagas." : "Puedes corregir días pasados."}</small>
           <div class="hoy-week-line" data-wline><small class="muted">Semana: …</small></div></div>
       </div>
@@ -326,18 +318,23 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
           <button type="button" class="hoy-check" data-toggle="${m.i}" aria-pressed="${done.has(String(m.i))}" aria-label="${done.has(String(m.i)) ? "Desmarcar" : "Marcar"} ${esc(m.name)}">${icon("check")}</button>
           <details ${st.open.has(m.i) ? "open" : ""} data-det="${m.i}"><summary><b>${esc(m.name)}</b>${m.text ? `<small>${esc(firstLine(m.text))}</small>` : ""}</summary>
             ${m.text ? `<p class="pre small">${esc(m.text)}</p>` : ""}</details>
-        </div>`).join("")}</div>`
+        </div>`).join("")}${notesHTML("Indicaciones de tu coach", [proto.notes, dietN.notes].filter((x) => x.trim()).join("\n"))}</div>`
+      : dietN.tabs.length ? `<div class="card center reveal in"><p class="muted">${proto ? "Este día no tiene comidas para marcar." : "Tu coach no asignó nutrición para este día."}</p>${proto ? notesHTML(proto.name, proto.notes) : ""}<a class="btn btn-ghost w100 mt-s" href="#/app/dieta">${icon("apple")} Ver mi plan completo</a></div>`
       : `<div class="card center reveal in"><p class="muted">${diet?.pdf ? "Tu dieta está en PDF: revísala en «Dieta». Cuando tu coach cargue tus comidas aquí podrás marcarlas." : "Tu coach aún no carga las comidas de tu plan."}</p>
           ${diet?.pdf ? `<a class="btn btn-ghost w100 mt-s" href="#/app/dieta">${icon("apple")} Ver mi dieta</a>` : ""}<div class="mt-s">${waHTML}</div></div>`}
+      ${routN.tabs.length ? `<div class="card reveal in"><div class="row between wrap gap-s"><h3 class="h3">${icon("dumbbell")} ${esc(session?.name || "Entrenamiento")}</h3><a href="#/app/rutina/${dayKeyOf(st.date)}" class="link small">Ver rutina</a></div>
+        ${sessionHTML(session)}</div>` : ""}
       <a href="#/app/macros/${st.date}" class="card link-card accent reveal in">${icon("flame")}<span class="grow"><b>¿Comiste algo fuera del plan?</b><small>Regístralo en el contador de macros</small></span>${icon("chevron")}</a>
       <div class="card water reveal in"><div class="row between"><h3 class="h3">${icon("drop")} Agua</h3><b>${(water / 1000).toFixed(2).replace(/\.?0+$/, "")} / ${(waterGoal / 1000).toFixed(1)} L</b></div>
         <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button type="button" class="glass ${(i + 1) * 250 <= water ? "on" : ""}" data-g="${i + 1}" aria-label="${(i + 1) * 250} ml">${icon("drop")}</button>`).join("")}</div>
         <p class="tiny muted">Cada vaso = 250 ml. Toca para marcar.</p></div>
-      ${meals.length ? `<div class="card reveal in" data-week><h3 class="h3">Últimos 7 días</h3><div class="center pad"><span class="spinner"></span></div></div>` : ""}`;
+      ${dietN.tabs.length ? `<div class="card reveal in" data-week><h3 class="h3">Últimos 7 días</h3><div class="center pad"><span class="spinner"></span></div></div>` : ""}
+      ${dietN.tabs.length > 1 || routN.tabs.length ? `<div class="card reveal in"><h3 class="h3">Mi semana</h3>${weekTableHTML(dietN, routN, dayKeyOf(todayKey()))}</div>` : ""}`;
+    bindSession(body, isToday() ? S.id : "", st.date);
     $$("[data-toggle]", body).forEach((b) => (b.onclick = () => toggle(b.dataset.toggle)));
     $$("[data-det]", body).forEach((d) => (d.ontoggle = () => { const i = Number(d.dataset.det); d.open ? st.open.add(i) : st.open.delete(i); }));
     $$("[data-g]", body).forEach((b) => (b.onclick = () => { const v = Number(b.dataset.g) * 250; save({ water: v === water ? v - 250 : v }); }));
-    if (meals.length) drawWeek();
+    if (dietN.tabs.length) drawWeek();
   }
 
   async function drawWeek() {
@@ -346,12 +343,12 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     const box = $("[data-week]", body), line = $("[data-wline]", body);
     if (!box?.isConnected) return;
     const tk = todayKey();
-    const pcts = keys.map((k) => dayCompliance(k === st.date ? st.log : st.wk.get(k), mealsTotalFor(k === st.date ? st.log : st.wk.get(k), meals.length, k === tk)));
+    const pcts = keys.map((k) => compliancePct(diet, k, k === st.date ? st.log : st.wk.get(k), k === tk));
     const avg = weekCompliance(pcts);
     if (line) line.innerHTML = `<small class="muted">Semana</small> <b>${avg}%</b><span class="hoy-bar"><i style="--w:${avg}%"></i></span>`;
     box.innerHTML = `<div class="row between"><h3 class="h3">Últimos 7 días</h3><span class="chip-mini ${complianceClass(avg)}">${avg}% semanal</span></div>
-      <div class="wbars sm">${keys.map((k, i) => `<button type="button" class="wbar ${complianceClass(pcts[i])} ${k === st.date ? "today" : ""}" data-day="${k}" title="${esc(fmtDate(k))}: ${pcts[i]}%" aria-label="${esc(fmtDate(k))}: ${pcts[i]}%">
-        <div class="wbar-col"><i style="--h:${pcts[i]}%"></i></div><span>${DAYS[parseYmd(k).getDay()].slice(0, 2)}</span></button>`).join("")}</div>
+      <div class="wbars sm">${keys.map((k, i) => `<button type="button" class="wbar ${complianceClass(pcts[i])} ${k === st.date ? "today" : ""}" data-day="${k}" title="${esc(fmtDate(k))}: ${pcts[i] ?? "sin plan"}${pcts[i] === null ? "" : "%"}" aria-label="${esc(fmtDate(k))}: ${pcts[i] === null ? "sin plan asignado" : pcts[i] + "%"}">
+        <div class="wbar-col"><i style="--h:${pcts[i] ?? 0}%"></i></div><span>${DAYS[parseYmd(k).getDay()].slice(0, 2)}</span></button>`).join("")}</div>
       <p class="tiny muted mt-s">Los días sin marcar cuentan 0 %. Toca un día para verlo.</p>`;
     $$("[data-day]", box).forEach((b) => (b.onclick = () => { if (b.dataset.day !== st.date) go(b.dataset.day); }));
   }
@@ -364,22 +361,26 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
 export async function mountHoyCard(box, S) {
   try {
     const t = todayKey(), keys = weekKeys(t), cache = new Map(), noItems = new Set();
-    const [dietSnap] = await Promise.all([getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null), fillWeek(S.id, keys, cache, noItems)]);
+    const [dietSnap, routSnap] = await Promise.all([...["diet", "routine"].map((k) => getDoc(doc(db, "members", S.id, "plan", k)).catch(() => null)), fillWeek(S.id, keys, cache, noItems)]);
     if (!box.isConnected) return;
-    const meals = planMeals(dietSnap?.data?.());
+    const diet = dietSnap?.data?.() || null, dietN = normalizeDiet(diet), routN = normalizeRoutine(routSnap?.data?.()), dk = dayKeyOf(t);
+    const proto = dietN.tabs.find((x) => x.id === dietN.week[dk]), session = routN.tabs.find((x) => x.id === routN.week[dk]);
+    const meals = planMeals(proto);
+    const toca = `<div class="pv-today">${dietN.tabs.length > 1 ? `<a href="#/app/dieta">${icon("apple")}<span><small>Nutrición</small><b>${esc(proto?.name || "Sin asignar")}</b></span></a>` : ""}${routN.tabs.length ? `<a href="#/app/rutina">${icon("dumbbell")}<span><small>Entrenamiento</small><b>${esc(session?.name || "Sin asignar")}</b></span></a>` : ""}</div>`;
     const draw = () => {
       const log = cache.get(t);
       const tot = mealsTotalFor(log, meals.length, true), pct = dayCompliance(log, tot);
       const done = new Set(doneKeys(log));
       const next = meals.find((m) => !done.has(String(m.i)));
-      const week = weekCompliance(keys.map((k) => dayCompliance(cache.get(k), mealsTotalFor(cache.get(k), meals.length, k === t))));
+      const week = weekCompliance(keys.map((k) => compliancePct(diet, k, cache.get(k), k === t)));
       box.innerHTML = `<div class="row between"><h3 class="h3">Hoy</h3><a href="#/app/hoy" class="link small">Abrir</a></div>
+        ${toca}
         ${meals.length ? `<div class="hoy-hero">${pctRingHTML(pct, { size: 92 })}
           <div class="grow"><b class="hoy-count">${Math.min(done.size, tot)} de ${tot} comidas</b>
             <div class="hoy-week-line"><small class="muted">Semana</small> <b>${week}%</b><span class="hoy-bar"><i style="--w:${week}%"></i></span></div></div></div>
           ${next ? `<div class="hoy-next"><span class="grow"><small class="muted">Siguiente</small><b>${esc(next.name)}</b></span>
             <button type="button" class="btn btn-metal" data-mark="${next.i}">${icon("check")} Hecha</button></div>` : `<p class="small center mt-s">${icon("check")} ¡Completaste todas tus comidas de hoy!</p>`}`
-        : `<p class="muted small">Cuando tu coach cargue las comidas de tu plan podrás marcarlas aquí.</p>`}`;
+        : dietN.tabs.length ? `<p class="muted small">Hoy no tienes comidas asignadas.</p>` : `<p class="muted small">Cuando tu coach cargue las comidas de tu plan podrás marcarlas aquí.</p>`}`;
       $("[data-mark]", box)?.addEventListener("click", async (e) => {
         const i = e.currentTarget.dataset.mark, prev = cache.get(t);
         const doneMap = {}; doneKeys(prev).forEach((k) => (doneMap[k] = true)); doneMap[i] = true;
@@ -416,7 +417,7 @@ export async function mountMacros(el, S, back, startDate) {
   const loaded = await loadTargets(S);
   // Si mientras cargaba el socio cambió de pantalla, esta instancia no se activa (evita escuchas duplicadas)
   if (!body.isConnected) return () => {};
-  st.tgt = loaded.tgt; st.weight = loaded.weight; st.diet = loaded.diet;
+  st.tgt = loaded.tgtFor(st.date); st.tgtFor = loaded.tgtFor; st.weight = loaded.weight; st.diet = loaded.diet;
   Promise.all([loadCoachFoods(), loadMyFoods(S.id)]).then(([c, m]) => { st.pool = [...m, ...c, ...BUILTIN]; });
 
   const save = async (patch) => {
@@ -432,6 +433,7 @@ export async function mountMacros(el, S, back, startDate) {
     st.unsub?.();
     body.innerHTML = `<div class="center pad"><span class="spinner"></span></div>`;
     const d = parseYmd(st.date), t = todayKey();
+    st.tgt = st.tgtFor(st.date);
     $("[data-dlabel]", el).textContent = st.date === t ? "Hoy" : st.date === ymd(new Date(parseYmd(t).getTime() - 864e5)) ? "Ayer" : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
     $("[data-dpick]", el).value = st.date;
     $("[data-next]", el).disabled = st.date >= t;

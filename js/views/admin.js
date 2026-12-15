@@ -14,16 +14,14 @@ import {
   SEXES, GOALS, ACTIVITY, EXPERIENCE, ageOf, bmi, bmiCategory, bmr, tdee, METRIC_FIELDS, METRIC_GROUPS, summaryHTML, chartBlockHTML, bindChart,
   comparisonHTML, historyHTML, beforeAfterHTML, profileFactsHTML, progressFormHTML, readProgressForm,
 } from "../metrics.js";
-import { exportPlan, fileToText, parseRoutine, parseDiet, IMPORT_ACCEPT, DAYS_ORDER, DAY_LABEL } from "../docs.js";
-import { uploadPlanPdf, removePlanPdf, mountPdfViewer, MAX_PDF_MB } from "../pdfplan.js";
 import { backupSection } from "./backup.js";
-import { coachFoodSection, coachDiarioTab, macroCalculatorHTML, bindMacroCalculator, parseTargets, targetsSummary } from "../nutrition-admin.js";
-import { parseKcal, parseMacroText } from "../nutrition.js";
+import { coachFoodSection, coachDiarioTab } from "../nutrition-admin.js";
 import { ME, can, loadRole, roleLabel, ROLES } from "../roles.js";
 import { classify, CLIENT_STATUS, statusBadge, riskReasons, nextCheckKey, paidUntilKey, todayKey, addDays, daysBetween, checkEvery, automationCfg, AUTOMATION_DEFAULTS } from "../coaching.js";
 import { listenTasks, runAutomation, agendaHTML, bindTaskRows, isForToday, isLate, pendientesSection, taskDialog, taskRowHTML, loadDoneTasks, TASK_TYPES } from "../tasks.js";
 import { listenStaff, equipoSection } from "../staff.js";
 import { plantillasSection } from "../templates.js";
+import { mountPlanTab } from "../plan-editor.js";
 
 // [clave, ícono, nombre, permiso (vacío = todo el equipo)]
 const NAV = [
@@ -562,7 +560,7 @@ const SECTIONS = {
     if (soft && S.ctabFor === id && $("[data-ctab]", el)) { $(".client-hero", el).innerHTML = hero; return; }
     const tabs = [["seguimiento", "Seguimiento"], ["datos", "Ficha"],
       ...(can("checks.review") ? [["checks", "Checks"]] : []), ...(can("progress") ? [["progreso", "Progreso"]] : []),
-      ...(can("programs") ? [["dieta", "Dieta y metas"], ["diario", "Diario de comidas"], ["rutina", "Rutina"]] : []),
+      ...(can("programs") ? [["dieta", "Nutrición"], ["rutina", "Entrenamiento"], ["diario", "Diario de comidas"]] : []),
       ...(can("finance") ? [["pagos", "Pagos"]] : [])];
     const keys = tabs.map((t) => t[0]);
     if (S.ctabFor !== id) { S.ctab = null; S.ctabFor = id; }
@@ -578,7 +576,9 @@ const SECTIONS = {
       const tmp = document.createElement("div");
       tmp.innerHTML = `<div class="center pad"><span class="spinner"></span></div>`;
       const c = $("[data-ctab]", el); c.innerHTML = ""; c.appendChild(tmp);
-      await CTABS[S.ctab](tmp, S, S.members.get(id) || m);
+      $("[data-ct].on", el)?.scrollIntoView({ block: "nearest", inline: "center" });
+      try { await CTABS[S.ctab](tmp, S, S.members.get(id) || m); }
+      catch (e) { console.error(e); tmp.innerHTML = `<div class="card center muted pad">No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.</div>`; }
       if (token !== S.tabToken) { tmp.remove(); return; }
       enhance(tmp);
     };
@@ -856,137 +856,10 @@ const CTABS = {
     };
   },
 
-  async rutina(c, S, m) {
-    const d = (await getDoc(doc(db, "members", m.id, "plan", "routine"))).data() || { days: {}, notes: "" };
-    const tpls = (await getDocs(query(collection(db, "templates"), where("kind", "==", "routine")))).docs.map((x) => ({ id: x.id, ...x.data() }));
-    c.innerHTML = `${planExtrasHTML("routine", d)}<form class="card form reveal" data-f>
-      <div class="row between wrap gap"><h3 class="h3">Rutina semanal</h3>${planToolbar(tpls)}</div>
-      <p class="muted small">Un ejercicio por línea. Ej: <span class="mono">Sentadilla 4x12 — 60kg</span>. Deja vacío el día de descanso.</p>
-      <div class="grid2">${DAYS_ORDER.map((k) => `<label class="field"><span class="row between">${DAY_LABEL[k]}<button type="button" class="link small" data-addex="${k}">${icon("plus")} Ejercicio</button></span><textarea class="inp" rows="6" name="${k}">${esc(d.days?.[k] || "")}</textarea></label>`).join("")}
-        <label class="field"><span>Notas generales</span><textarea class="inp" rows="6" name="notes">${esc(d.notes || "")}</textarea></label></div>
-      <button type="submit" class="btn btn-metal w100 lg" data-submit>${icon("check")} Guardar y notificar</button></form>`;
-    const f = $("[data-f]", c);
-    const read = () => ({ days: Object.fromEntries(DAYS_ORDER.map((k) => [k, f[k].value])), notes: f.notes.value });
-    // Agregar ejercicio de la biblioteca (el socio verá su imagen 3D junto al renglón)
-    $$("[data-addex]", c).forEach((b) => (b.onclick = async (ev) => {
-      ev.preventDefault();
-      const { pickExercise } = await import("../exercises.js");
-      const e = await pickExercise(); if (!e) return;
-      const t = f[b.dataset.addex];
-      t.value = (t.value.trim() ? t.value.replace(/\s+$/, "") + "\n" : "") + `${e.name} 3x12`;
-      t.focus(); t.setSelectionRange(t.value.length, t.value.length);
-    }));
-    $("[data-tpl]", c)?.addEventListener("change", (e) => { const t = tpls.find((x) => x.id === e.target.value); if (!t) return; DAYS_ORDER.forEach((k) => (f[k].value = t.data.days?.[k] || "")); f.notes.value = t.data.notes || ""; });
-    $("[data-save-tpl]", c).onclick = () => saveTemplate("routine", read());
-    const apply = (text, dest, mode) => {
-      const put = (name, val) => { f[name].value = mode === "append" && f[name].value.trim() ? `${f[name].value.trim()}\n${val}` : val; };
-      if (dest === "auto") {
-        const r = parseRoutine(text);
-        if (!r.found) { put("notes", text); return "No se encontraron días (Lunes, Martes, Día 1…); el texto se puso en Notas."; }
-        // Reemplazar = la rutina queda exactamente como el archivo (los días que no vienen quedan en descanso)
-        if (mode === "replace") { DAYS_ORDER.forEach((k) => (f[k].value = "")); f.notes.value = ""; }
-        Object.entries(r.days).forEach(([k, v]) => put(k, v));
-        if (r.notes) put("notes", r.notes);
-        return `Se repartió en ${Object.keys(r.days).length} día(s).`;
-      }
-      put(dest, text);
-      return `Texto pegado en ${dest === "notes" ? "Notas" : DAY_LABEL[dest]}.`;
-    };
-    bindPlanToolbar(c, "routine", read, m, apply);
-    bindPlanExtras(c, "routine", m, d, apply);
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      await setDoc(doc(db, "members", m.id, "plan", "routine"), { ...read(), updatedAt: serverTimestamp() }, { merge: true });
-      notify(m.id, "Rutina actualizada", "Tu coach actualizó tu rutina 🏋️", "rutina"); toast("Rutina guardada");
-    };
-  },
-
+  rutina: (c, S, m) => mountPlanTab(c, S, m, "routine"),
   async dieta(c, S, m) {
-    const d = (await getDoc(doc(db, "members", m.id, "plan", "diet"))).data() || { meals: [{ name: "Desayuno", text: "" }, { name: "Colación", text: "" }, { name: "Comida", text: "" }, { name: "Colación", text: "" }, { name: "Cena", text: "" }] };
-    const tpls = (await getDocs(query(collection(db, "templates"), where("kind", "==", "diet")))).docs.map((x) => ({ id: x.id, ...x.data() }));
-    let meals = (d.meals || []).slice();
-    const w = (await loadProgress(m.id)).filter((p) => p.weight).at(-1)?.weight || m.initWeight;
-    const T = tdee(m, w);
-    const tg = parseTargets(d) || {};
-    c.innerHTML = `${macroCalculatorHTML(m, w)}${planExtrasHTML("diet", d)}<form class="card form reveal" data-f>
-      <div class="row between wrap gap"><h3 class="h3">Plan de alimentación</h3>${planToolbar(tpls)}</div>
-      <h4 class="sub-h">Metas diarias <em class="muted small">(el cliente las ve en su contador de macros)</em></h4>
-      <div class="grid5">
-        <label class="field"><span>Calorías (kcal)</span><input class="inp" type="number" min="0" step="10" name="t_kcal" value="${tg.kcal ?? ""}" placeholder="${T || 2000}" inputmode="numeric"></label>
-        <label class="field"><span>Proteína (g)</span><input class="inp" type="number" min="0" step="1" name="t_p" value="${tg.p ?? ""}" inputmode="numeric"></label>
-        <label class="field"><span>Carbohidratos (g)</span><input class="inp" type="number" min="0" step="1" name="t_c" value="${tg.c ?? ""}" inputmode="numeric"></label>
-        <label class="field"><span>Grasa (g)</span><input class="inp" type="number" min="0" step="1" name="t_f" value="${tg.f ?? ""}" inputmode="numeric"></label>
-        <label class="field"><span>Agua (L)</span><input class="inp" type="number" min="0" step="0.1" name="t_water" value="${tg.water ?? ""}" inputmode="decimal"></label>
-      </div>
-      <p class="tiny muted" data-tcheck></p>
-      <div class="grid2"><label class="field"><span>Calorías (texto para el PDF)</span><input class="inp" name="calories" value="${esc(d.calories || "")}" placeholder="Se llena solo con las metas"></label>
-        <label class="field"><span>Macros (texto para el PDF)</span><input class="inp" name="macros" value="${esc(d.macros || "")}" placeholder="Se llena solo con las metas"></label></div>
-      <div data-meals></div><button type="button" class="btn btn-ghost sm" data-add>${icon("plus")} Agregar comida</button>
-      <label class="field mt"><span>Indicaciones</span><textarea class="inp" rows="3" name="notes">${esc(d.notes || "")}</textarea></label>
-      <button type="submit" class="btn btn-metal w100 lg" data-submit>${icon("check")} Guardar y notificar</button></form>`;
-    const f = $("[data-f]", c);
-    const sync = () => { meals = meals.map((x, i) => ({ name: $(`[data-mn="${i}"]`, c)?.value ?? x.name, text: $(`[data-mt="${i}"]`, c)?.value ?? x.text })); };
-    const draw = () => {
-      $("[data-meals]", c).innerHTML = meals.map((x, i) => `<div class="meal-edit"><div class="row gap-s"><input class="inp grow" data-mn="${i}" value="${esc(x.name)}" aria-label="Nombre de la comida"><button type="button" class="icon-btn sm danger" data-rm="${i}" aria-label="Quitar comida">${icon("trash")}</button></div>
-        <textarea class="inp" rows="4" data-mt="${i}" placeholder="Alimentos y porciones">${esc(x.text)}</textarea></div>`).join("");
-      $$("[data-rm]", c).forEach((b) => (b.onclick = () => { sync(); meals.splice(+b.dataset.rm, 1); draw(); }));
-    };
-    draw();
-    const tnum = (k) => { const v = Number(f[`t_${k}`].value); return f[`t_${k}`].value !== "" && v > 0 ? v : null; };
-    const readTarget = () => ({ kcal: tnum("kcal"), p: tnum("p"), c: tnum("c"), f: tnum("f"), water: tnum("water") });
-    // Revisa que proteína + carbs + grasa cuadren con las calorías
-    const checkT = () => {
-      const t = readTarget(), box = $("[data-tcheck]", c);
-      if (!t.kcal || !(t.p || t.c || t.f)) { box.textContent = ""; return; }
-      const sum = Math.round((t.p || 0) * 4 + (t.c || 0) * 4 + (t.f || 0) * 9), diff = sum - t.kcal;
-      box.innerHTML = `Los macros suman <b>${sum} kcal</b>${Math.abs(diff) > t.kcal * 0.05 ? ` <span style="color:var(--warn)">(${diff > 0 ? "+" : ""}${diff} vs la meta)</span>` : " ✓"}`;
-    };
-    ["kcal", "p", "c", "f"].forEach((k) => f[`t_${k}`].addEventListener("input", checkT)); checkT();
-    bindMacroCalculator(c, (r) => { f.t_kcal.value = r.kcal; f.t_p.value = r.p; f.t_c.value = r.c; f.t_f.value = r.f; f.t_water.value = r.water; f.calories.value = ""; f.macros.value = ""; checkT(); f.scrollIntoView({ behavior: "smooth" }); });
-    const read = () => {
-      sync();
-      const target = readTarget();
-      const calories = f.calories.value.trim() || (target.kcal ? `${target.kcal.toLocaleString("es-MX")} kcal` : "");
-      const macros = f.macros.value.trim() || [["P", target.p], ["C", target.c], ["G", target.f]].filter(([, v]) => v).map(([k, v]) => `${k} ${v} g`).join(" · ");
-      return { meals: meals.filter((x) => x.name.trim()), calories, macros, notes: f.notes.value, target };
-    };
-    $("[data-add]", c).onclick = () => { sync(); meals.push({ name: "Comida", text: "" }); draw(); };
-    $("[data-tpl]", c)?.addEventListener("change", (e) => {
-      const t = tpls.find((x) => x.id === e.target.value); if (!t) return;
-      meals = (t.data.meals || []).slice(); f.calories.value = t.data.calories || ""; f.macros.value = t.data.macros || ""; f.notes.value = t.data.notes || "";
-      const tt = parseTargets(t.data) || {}; ["kcal", "p", "c", "f", "water"].forEach((k) => (f[`t_${k}`].value = tt[k] ?? "")); checkT(); draw();
-    });
-    $("[data-save-tpl]", c).onclick = () => saveTemplate("diet", read());
-    const apply = (text, dest, mode) => {
-      sync();
-      const putNotes = (v) => { f.notes.value = mode === "append" && f.notes.value.trim() ? `${f.notes.value.trim()}\n${v}` : v; };
-      if (dest === "auto") {
-        const r = parseDiet(text);
-        if (!r.found) { putNotes(text); return "No se encontraron comidas (Desayuno, Comida, Cena…); el texto se puso en Indicaciones."; }
-        meals = mode === "append" ? [...meals.filter((x) => x.text.trim()), ...r.meals] : r.meals;
-        if (mode === "replace") f.notes.value = "";
-        if (r.calories) f.calories.value = r.calories;
-        if (r.macros) f.macros.value = r.macros;
-        // También llena las metas numéricas si el texto trae kcal / macros
-        const pt = { kcal: parseKcal(r.calories), ...parseMacroText(r.macros) };
-        if (pt.kcal && (pt.kcal < 500 || pt.kcal > 10000)) pt.kcal = null; // texto mal leído: no se usa
-        ["kcal", "p", "c", "f"].forEach((k) => { if (pt[k]) f[`t_${k}`].value = pt[k]; }); checkT();
-        if (r.notes) putNotes(r.notes);
-        draw();
-        return `Se separó en ${r.meals.length} comida(s).`;
-      }
-      if (dest === "notes") { putNotes(text); return "Texto pegado en Indicaciones."; }
-      meals.push({ name: "Plan importado", text }); draw();
-      return "Se agregó como una comida nueva.";
-    };
-    bindPlanToolbar(c, "diet", read, m, apply);
-    bindPlanExtras(c, "diet", m, d, apply);
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      await setDoc(doc(db, "members", m.id, "plan", "diet"), { ...read(), updatedAt: serverTimestamp() }, { merge: true });
-      S?.tgtCache?.delete(m.id);
-      notify(m.id, "Dieta actualizada", "Tu coach actualizó tu plan de alimentación y tus metas de macros 🥗", "dieta", "#/app/dieta"); toast("Dieta guardada");
-    };
+    const weight = (await loadProgress(m.id)).filter((p) => p.weight).at(-1)?.weight || m.initWeight;
+    await mountPlanTab(c, S, m, "diet", { weight });
   },
 
   diario: (c, S, m) => coachDiarioTab(c, S, m),
@@ -1072,145 +945,6 @@ const CTABS = {
 };
 
 /* ---------- Escribir el plan completo + PDF del plan ---------- */
-const WRITE_HELP = {
-  routine: { title: "Escribir la rutina completa", ph: "Lunes - Pecho y tríceps\nPress banca 4x10\nAperturas 3x12\nFondos 3x al fallo\n\nMartes - Pierna\nSentadilla 4x8\nPrensa 4x12\n\nMiércoles\nDescanso\n\nJueves: Espalda\nDominadas 4x8\n…",
-    tips: ["Escribe el día en su propio renglón: <b>Lunes</b>, <b>Martes</b>… o <b>Día 1</b>, <b>Día 2</b>…", "Debajo, un ejercicio por renglón (series × repeticiones, peso, descanso).", "También funciona en un renglón: <b>Lunes: Pecho y tríceps</b>.", "Lo que vaya bajo <b>Notas:</b> se guarda en Notas generales."] },
-  diet: { title: "Escribir la dieta completa", ph: "Plan 1,900 kcal\nMacros: P 150 g · C 190 g · G 55 g\n\nDesayuno\n3 claras + 1 huevo\n40 g de avena\n\nColación 1\n1 manzana + 15 almendras\n\nComida\n150 g de pollo\n1 taza de arroz\n\nCena\n1 lata de atún con verduras\n\nIndicaciones: 3 L de agua al día",
-    tips: ["Escribe cada comida en su propio renglón: <b>Desayuno</b>, <b>Colación</b>, <b>Comida</b>, <b>Cena</b>, <b>Pre-entreno</b>…", "Debajo, los alimentos y porciones, uno por renglón.", "Un renglón con <b>kcal</b> llena las calorías y uno con <b>Macros:</b> los macros.", "Lo que vaya bajo <b>Indicaciones:</b> se guarda aparte."] },
-};
-
-function planExtrasHTML(kind, d) {
-  const h = WRITE_HELP[kind];
-  return `<div class="grid2 mb-s">
-    <div class="card reveal"><h3 class="h3">${h.title}</h3>
-      <ul class="tips">${h.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
-      <textarea class="inp mono-sm" rows="9" data-write placeholder="${esc(h.ph)}"></textarea>
-      <div class="detect" data-detect><span class="muted small">Escribe o pega el plan y aquí verás cómo se divide.</span></div>
-      <div class="row gap-s wrap mt-s"><button type="button" class="btn btn-metal sm" data-split>${icon("check")} ${kind === "routine" ? "Dividir en días" : "Separar por comidas"}</button>
-        <label class="check small"><input type="checkbox" data-append><span></span>Agregar a lo que ya hay</label></div>
-    </div>
-    <div class="card reveal"><h3 class="h3">PDF del plan <em>(opcional)</em></h3>
-      <p class="muted small">Sube el PDF tal cual; el cliente lo verá dentro de su app y podrá descargarlo. Máximo ${MAX_PDF_MB} MB.</p>
-      <div data-pdf-box>${d?.pdf ? "" : `<p class="muted small">Sin PDF.</p>`}</div>
-      <div class="row gap-s wrap mt-s"><label class="btn btn-ghost sm">${icon("download", "rot180")} ${d?.pdf ? "Reemplazar PDF" : "Subir PDF"}<input type="file" accept="application/pdf,.pdf" data-pdf-file hidden></label>
-        ${d?.pdf ? `<button type="button" class="btn btn-ghost danger sm" data-pdf-del>${icon("trash")} Quitar PDF</button>` : ""}</div>
-    </div></div>`;
-}
-
-function bindPlanExtras(c, kind, m, d, apply) {
-  const ta = $("[data-write]", c), det = $("[data-detect]", c);
-  const preview = () => {
-    const t = ta.value.trim();
-    if (!t) { det.innerHTML = `<span class="muted small">Escribe o pega el plan y aquí verás cómo se divide.</span>`; return; }
-    if (kind === "routine") {
-      const r = parseRoutine(t);
-      det.innerHTML = r.found
-        ? DAYS_ORDER.map((k) => r.days[k] ? `<span class="dchip on">${DAY_LABEL[k]} · ${r.days[k].split("\n").length}</span>` : `<span class="dchip">${DAY_LABEL[k]}</span>`).join("") + (r.notes ? `<span class="dchip note">Notas</span>` : "")
-        : `<span class="small" style="color:var(--warn)">No se detectan días. Escribe «Lunes», «Martes»… o «Día 1» en su propio renglón.</span>`;
-    } else {
-      const r = parseDiet(t);
-      det.innerHTML = r.found
-        ? r.meals.map((x) => `<span class="dchip on">${esc(x.name)} · ${x.text ? x.text.split("\n").length : 0}</span>`).join("") + (r.calories ? `<span class="dchip note">${esc(r.calories)}</span>` : "") + (r.macros ? `<span class="dchip note">Macros</span>` : "") + (r.notes ? `<span class="dchip note">Indicaciones</span>` : "")
-        : `<span class="small" style="color:var(--warn)">No se detectan comidas. Escribe «Desayuno», «Comida», «Cena»… en su propio renglón.</span>`;
-    }
-  };
-  ta.addEventListener("input", preview);
-  $("[data-split]", c).onclick = () => {
-    if (!ta.value.trim()) return toast("Escribe el plan primero", "err");
-    toast(apply(ta.value, "auto", $("[data-append]", c).checked ? "append" : "replace") + " Revisa y presiona «Guardar y notificar».");
-    $("[data-f]", c).scrollIntoView({ behavior: "smooth" });
-  };
-
-  // PDF
-  const reload = () => CTABS[kind === "routine" ? "rutina" : "dieta"](c, null, m).then(() => enhance(c));
-  if (d?.pdf) mountPdfViewer($("[data-pdf-box]", c), { memberId: m.id, kind, meta: d.pdf, title: kind === "routine" ? "rutina" : "dieta" });
-  $("[data-pdf-file]", c).onchange = async (e) => {
-    const file = e.target.files[0]; if (!file) return;
-    toast("Subiendo PDF…", "info");
-    try {
-      await uploadPlanPdf(m.id, kind, file, d?.pdf);
-      notify(m.id, kind === "routine" ? "Nueva rutina en PDF" : "Nueva dieta en PDF", "Tu coach subió tu plan en PDF. Ábrelo en la app.", kind === "routine" ? "rutina" : "dieta");
-      toast("PDF guardado"); reload();
-    } catch (err) { console.error(err); toast(err.message || "No se pudo subir el PDF", "err"); }
-  };
-  $("[data-pdf-del]", c)?.addEventListener("click", async () => {
-    if (!(await confirmDialog("¿Quitar el PDF del plan?", "Quitar"))) return;
-    await removePlanPdf(m.id, kind, d.pdf); toast("PDF eliminado"); reload();
-  });
-}
-
-/* ---------- Importar / exportar rutina y dieta ---------- */
-function planToolbar(tpls) {
-  return `<div class="row gap-s wrap plan-tools">
-    ${tpls.length ? `<select class="inp sm-inp" data-tpl><option value="">Cargar plantilla…</option>${tpls.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>` : ""}
-    <button type="button" class="btn btn-ghost sm" data-save-tpl>Guardar plantilla</button>
-    <button type="button" class="btn btn-ghost sm" data-import>${icon("download", "rot180")} Importar archivo</button>
-    <div class="menu-wrap"><button type="button" class="btn btn-metal sm" data-export>${icon("download")} Exportar</button>
-      <div class="menu" data-menu hidden>
-        <button type="button" data-fmt="pdf">PDF</button><button type="button" data-fmt="xlsx">Excel (.xlsx)</button>
-        <button type="button" data-fmt="csv">CSV</button><button type="button" data-fmt="txt">Texto (.txt)</button>
-        <button type="button" data-fmt="copy">Copiar texto</button><button type="button" data-fmt="whatsapp">Enviar por WhatsApp</button>
-      </div></div>
-  </div>`;
-}
-
-function bindPlanToolbar(c, kind, read, m, apply) {
-  const menu = $("[data-menu]", c);
-  $("[data-export]", c).onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
-  const close = (e) => {
-    if (!menu.isConnected) return document.removeEventListener("click", close);
-    if (!e.target.closest(".menu-wrap")) menu.hidden = true;
-  };
-  document.addEventListener("click", close);
-  $$("[data-fmt]", c).forEach((b) => (b.onclick = async () => {
-    menu.hidden = true;
-    const fmt = b.dataset.fmt;
-    toast(fmt === "copy" ? "Copiando…" : "Generando archivo…", "info");
-    const r = await exportPlan(fmt, kind, read(), m);
-    if (fmt === "whatsapp" && r) window.open(waLink(m.phone, r), "_blank");
-  }));
-  $("[data-import]", c).onclick = () => importDialog(kind, apply);
-}
-
-function importDialog(kind, apply) {
-  const isR = kind === "routine";
-  const d = modal(`<h3 class="h3">Importar ${isR ? "rutina" : "dieta"}</h3>
-    <p class="muted small">Sube un PDF, Excel, CSV, Word (.docx), texto o una foto. Se convierte a texto, lo revisas y se acomoda en ${isR ? "la rutina" : "la dieta"}.</p>
-    <label class="dropzone" data-drop><input type="file" accept="${IMPORT_ACCEPT}" data-file hidden>
-      ${icon("download", "rot180")}<b>Elegir o arrastrar archivo</b><small>PDF · XLSX · CSV · DOCX · TXT · imagen</small></label>
-    <p class="small muted" data-status></p>
-    <label class="field"><span>Texto (puedes editarlo o pegarlo aquí)</span><textarea class="inp mono-sm" rows="10" data-text placeholder="${isR ? "Lunes\nSentadilla 4x12\nPrensa 3x15\n\nMartes\n…" : "Desayuno\n2 huevos + 1 tortilla\n\nComida\n150 g pollo + arroz…"}"></textarea></label>
-    <div class="grid2">
-      <label class="field"><span>¿Dónde colocarlo?</span><select class="inp" data-dest>
-        <option value="auto">${isR ? "Repartir automáticamente por días" : "Separar automáticamente por comidas"}</option>
-        ${isR ? DAYS_ORDER.map((k) => `<option value="${k}">Solo en ${DAY_LABEL[k]}</option>`).join("") : `<option value="meal">Como una comida nueva</option>`}
-        <option value="notes">En ${isR ? "Notas generales" : "Indicaciones"}</option></select></label>
-      <label class="field"><span>Modo</span><select class="inp" data-mode><option value="replace">Reemplazar lo que haya</option><option value="append">Agregar al final</option></select></label>
-    </div>
-    <button type="button" class="btn btn-metal w100 lg mt" data-apply>${icon("check")} Colocar en ${isR ? "la rutina" : "la dieta"}</button>
-    <p class="muted small center mt-s">Después revisa y presiona «Guardar y notificar».</p>`, { wide: true });
-  const st = $("[data-status]", d.el), ta = $("[data-text]", d.el), drop = $("[data-drop]", d.el);
-  const handle = async (file) => {
-    if (!file) return;
-    st.innerHTML = `<span class="spinner"></span> Leyendo ${esc(file.name)}…`;
-    try {
-      const text = await fileToText(file, (msg) => (st.innerHTML = `<span class="spinner"></span> ${esc(msg)}`));
-      ta.value = text.replace(/\n{3,}/g, "\n\n").trim();
-      st.textContent = `✓ ${file.name} convertido (${ta.value.split("\n").filter(Boolean).length} renglones). Revisa el texto.`;
-    } catch (err) { console.error(err); st.textContent = "✕ " + (err.message || "No se pudo leer el archivo"); }
-  };
-  $("[data-file]", d.el).onchange = (e) => handle(e.target.files[0]);
-  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); handle(e.dataTransfer.files[0]); });
-  $("[data-apply]", d.el).onclick = () => {
-    const text = ta.value.trim();
-    if (!text) return toast("No hay texto para colocar", "err");
-    const msg = apply(text, $("[data-dest]", d.el).value, $("[data-mode]", d.el).value);
-    toast(msg || "Listo"); d.close();
-  };
-}
-
 function pickClient(el, S, tab, text) {
   const all = [...S.members.values()].filter((m) => effectiveStatus(m) === "activo").sort((a, b) => a.name.localeCompare(b.name));
   el.innerHTML = `<p class="muted">${text}</p>
@@ -1223,11 +957,6 @@ function pickClient(el, S, tab, text) {
   };
   $("[data-q]", el).oninput = (e) => draw(e.target.value);
   draw();
-}
-
-async function saveTemplate(kind, data) {
-  const d = modal(`<h3 class="h3">Guardar plantilla</h3><form class="form"><label class="field"><span>Nombre</span><input class="inp" name="n" placeholder="${kind === "diet" ? "Déficit 1800 kcal" : "Hipertrofia 5 días"}" required></label><button class="btn btn-metal w100">Guardar</button></form>`);
-  $("form", d.el).onsubmit = async (e) => { e.preventDefault(); await addDoc(collection(db, "templates"), { kind, name: e.target.n.value.trim(), data, at: serverTimestamp() }); toast("Plantilla guardada"); d.close(); };
 }
 
 function paymentDialog(S, member, onSaved) {

@@ -20,6 +20,9 @@ js/nutrition-admin.js   Panel del coach: diarios, catálogo de alimentos y calcu
 js/views/home.js        Portada: RESERVA / TEAM y redes
 js/views/reserva.js     Reserva pública → pase con QR
 js/views/team.js        Login con ID + contraseña / crear contraseña con código de activación
+js/plan-model.js        Formato de protocolos, sesiones y semana (lee también los planes anteriores)
+js/plan-parser.js       Lector de planes pegados o importados
+js/plan-core.js         Editor por pestañas · js/plan-editor.js programa del cliente · js/plan-view.js vista del cliente
 js/views/client.js      Panel del socio (Inicio, Macros, Dieta, Rutina, Coach, progreso, reservas, perfil)
 js/views/admin.js       Panel del coach
 js/views/backup.js      Respaldos (descargar / restaurar)
@@ -64,7 +67,12 @@ Diseño completo en `docs/DISENO-v2.md`. Resumen:
   WhatsApp, coach asignado, pendientes e historial (checks, tareas y notas).
 - **Checks:** el cliente envía su evaluación (peso, medidas, apego, fotos) y el coach la revisa, comenta y la pasa al progreso.
 - **Diario simplificado:** el cliente marca cada comida del plan; se ve el % de cumplimiento diario y semanal. El contador de macros queda como opción.
-- **Plantillas** de menús y rutinas: duplicar, editar y asignar (copia) a varios clientes.
+- **Plantillas**: programas integrales, planes y protocolos de nutrición, programas y sesiones de entrenamiento. Buscar, filtrar, duplicar, editar y asignar a varios clientes (siempre se copia: la plantilla no cambia).
+- **Programa por pestañas** (cliente → *Nutrición* y *Entrenamiento*): cada protocolo o sesión es una pestaña con sus días de la semana.
+  1. *Pegar o importar*: pega el texto completo o arrastra PDF, Word, Excel o foto. Se separa con reglas (sin IA) y queda como borrador.
+  2. Revisa, corrige y elige los días. Los renglones que no se pudieron clasificar aparecen aparte.
+  3. *Publicar*: hasta ese momento el cliente no ve nada. El borrador vive solo en esa pestaña del navegador.
+- El cliente ve automáticamente lo que le toca según el día de la semana, y puede consultar los demás días.
 - **Alimentos** con grupos y equivalentes SMAE.
 - **Reportes** de coaching online (ingresos por nuevas/renovaciones/servicio, tasas de renovación, retención y abandono; filtros por periodo, servicio y coach).
 - **Se quitaron:** reservas, pases, chat interno, check-in con QR, asistencias y opciones de gimnasio. WhatsApp es el canal.
@@ -88,7 +96,7 @@ Diseño completo en `docs/DISENO-v2.md`. Resumen:
 - Funciona sin conexión: lo registrado se guarda al volver el internet.
 
 ### Para el coach / nutriólogo
-- **Calculadora de macros** en la pestaña *Dieta y metas* del cliente: peso, gasto diario (GET), déficit/superávit,
+- **Calculadora de macros** en la pestaña *Nutrición* del cliente: peso, gasto diario (GET), déficit/superávit,
   proteína en g/kg y % de grasa → kcal, P, C, G y agua. Un clic las coloca como metas del plan.
 - Metas numéricas del plan (kcal, proteína, carbohidratos, grasa, agua) con verificación de que los macros cuadren con las calorías.
 - **Diario de comidas** de cada cliente: 14 días, promedio, días en meta, cada comida con sus alimentos, nota del cliente,
@@ -118,6 +126,7 @@ En iPhone las notificaciones requieren instalar la app en la pantalla de inicio 
 ```
 firebase emulators:start --only auth,firestore --project ssas-pos
 cd pruebas && npm install && node reglas.test.mjs     (62 pruebas de seguridad)
+node pruebas/planes.test.mjs                           (lector de planes, protocolos y semana)
 node pruebas/imports.mjs                               (revisa que todos los módulos importen bien)
 ```
 Para probar la app sin tocar datos reales: con los emuladores encendidos abre `http://localhost:5180/?emu=1`.

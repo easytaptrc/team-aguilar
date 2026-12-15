@@ -77,7 +77,7 @@ export function toast(msg, type = "ok") {
   setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 400); }, 3200);
 }
 
-export function modal(html, { wide = false, onClose } = {}) {
+export function modal(html, { wide = false, onClose, guard } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "modal-backdrop";
   wrap.innerHTML = `<div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true">
@@ -85,8 +85,10 @@ export function modal(html, { wide = false, onClose } = {}) {
   document.body.appendChild(wrap);
   requestAnimationFrame(() => wrap.classList.add("show"));
   const close = () => { wrap.classList.remove("show"); setTimeout(() => wrap.remove(), 300); onClose?.(); };
-  wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-  $(".modal-x", wrap).onclick = close;
+  // guard: pregunta antes de cerrar con la X o tocando afuera (cambios sin guardar)
+  const ask = async () => { if (!guard || (await guard())) close(); };
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) ask(); });
+  $(".modal-x", wrap).onclick = ask;
   return { el: $(".modal", wrap), close };
 }
 
