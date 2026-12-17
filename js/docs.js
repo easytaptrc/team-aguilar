@@ -1,5 +1,6 @@
 // Exportar e importar rutinas / dietas (PDF, Excel, CSV, Word, texto, imagen)
 import { CONFIG, toast, fmtDate, ymd, saveBlob } from "./ui.js";
+import { mealText } from "./nutri-model.js";
 import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, daysOfTab, daysText, itemsText, guideList, GUIDES, strip } from "./plan-model.js";
 export { DAYS_ORDER, DAY_LABEL };
 
@@ -40,7 +41,7 @@ function blocksOf(kind, data) {
         items: [{ head: "", lines: ls.length ? ls : t.type === "descanso" ? ["Descanso"] : [] }, ...(t.cardio ? [{ head: "Cardio", lines: lines(t.cardio) }] : [])], notes: lines(t.notes) };
     }
     return { title: n.tabs.length > 1 ? (days && days !== t.name ? `${t.name} (${days})` : t.name) : "", sub: [t.calories && `Calorías: ${t.calories}`, t.macros && `Macros: ${t.macros}`].filter(Boolean).join("     "),
-      items: t.meals.map((m) => ({ head: m.name, lines: lines(m.text) })), notes: lines(t.notes) };
+      items: t.meals.map((m) => ({ head: m.time ? `${m.name} (${m.time})` : m.name, lines: lines(mealText(m)) })), notes: lines(t.notes) };
   }) };
 }
 /** Filas [sección, contenido] para Excel / CSV */

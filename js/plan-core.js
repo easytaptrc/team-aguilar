@@ -4,14 +4,16 @@ import { $, $$, esc, icon, toast, confirmDialog } from "./ui.js";
 import {
   DAYS_ORDER, DAY_LABEL, DAY_SHORT, DIET_TYPES, SESSION_TYPES, GUIDES, MAX_TABS, MAX_MEALS, newId, newDietTab, newSession, blankMeals, blankExercise, unassignedDays, suggestDietWeek, isRest, exercisesOf, itemsText, textToItems,
 } from "./plan-model.js";
-import { mealsToText, textToMeals } from "./plan-parser.js";
+import { textToMeals } from "./plan-parser.js";
+import { normalizeMeals, mealText } from "./nutri-model.js";
+import { mealsEditor } from "./nutri-editor.js";
 
 const TX = {
   diet: { one: "protocolo", add: "Nuevo protocolo", a: "Comidas", types: DIET_TYPES, presets: [["entreno", "Días de entrenamiento"], ["activo", "Descanso activo"], ["descanso", "Descanso total"], ["alto", "Alto en carbohidratos"], ["medio", "Medio en carbohidratos"], ["bajo", "Bajo en carbohidratos"], ["custom", "Personalizado"]] },
   routine: { one: "sesión", add: "Nueva sesión", a: "Ejercicios", types: SESSION_TYPES, presets: [["entreno", "Entrenamiento"], ["cardio", "Cardio"], ["activo", "Descanso activo"], ["descanso", "Descanso total"]] },
 };
 export const PLACEHOLDER = {
-  diet: "Desayuno\n3 claras + 1 huevo\n40 g de avena\n\nComida\n150 g de pollo\n1 taza de arroz\n\nCena\n1 lata de atún con verduras",
+  diet: "Desayuno (7:00 am)\nOpción 1: Huevos con avena\n3 claras + 1 huevo\n40 g de avena\nOpción 2: Yogurt con fruta\n200 g de yogurt griego\n1 taza de fresas\n\nComida\n150 g de pollo (peso crudo)\n1 taza de arroz cocido\n\nCena\n1 lata de atún con verduras",
   routine: "Press banca 4x10 · desc 90 s\nAperturas 3x12 · drop set\nFondos 3x al fallo",
 };
 const tplOf = (kind, type, name) => (kind === "diet" ? newDietTab({ type, name, meals: blankMeals() }) : newSession({ type, name }));
@@ -137,16 +139,16 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
       $$("[data-t]", host).forEach((i) => (i.oninput = () => { const v = Number(i.value); t.target[i.dataset.t] = i.value !== "" && v > 0 ? v : null; t.calories = ""; t.macros = ""; check(); change(); }));
       check();
     }
-    const body = $("[data-body]", host); if (body) (ui.mode === "text" ? textMode : isDiet ? mealRows : exRows)(body, t);
+    const body = $("[data-body]", host); ui.meals = null; if (body) (ui.mode === "text" ? textMode : isDiet ? mealRows : exRows)(body, t);
   }
 
-  const count = (t) => { const c = $("[data-count]", host); if (c) c.textContent = isDiet ? `${t.meals.filter((m) => m.text.trim()).length} comida(s)` : plural(exercisesOf(t).length, "ejercicio"); };
+  const count = (t) => { const c = $("[data-count]", host); if (c) c.textContent = isDiet ? `${plural(t.meals.length, "comida")} · ${plural(t.meals.reduce((a, m) => a + m.options.length, 0), "opción", "opciones")}` : plural(exercisesOf(t).length, "ejercicio"); };
 
   function textMode(body, t) {
-    body.innerHTML = `<textarea class="inp mono-sm" rows="14" data-text placeholder="${esc(PLACEHOLDER[kind])}" aria-label="Texto completo">${esc(isDiet ? (t.meals.some((m) => m.text.trim()) ? mealsToText(t.meals.filter((m) => m.name.trim() || m.text.trim())) : "") : itemsText(t))}</textarea>
-      <p class="tiny muted mt-s">${isDiet ? "Pega o escribe todo. Cada comida empieza con su nombre (Desayuno, Comida 1, Cena…); para un nombre distinto usa <b># Nombre</b>." : "Un ejercicio por renglón, por ejemplo «Press banca | 4 x 8-10 | Descanso: 90 s | Técnica: RIR 2 | Nota: …». Un renglón que termina en «:» se ve como subtítulo."}</p>`;
+    body.innerHTML = `<textarea class="inp mono-sm" rows="14" data-text placeholder="${esc(PLACEHOLDER[kind])}" aria-label="Texto completo">${esc(isDiet ? dietText(t.meals) : itemsText(t))}</textarea>
+      <p class="tiny muted mt-s">${isDiet ? "Pega o escribe todo. Cada comida empieza con su nombre (Desayuno, Comida 1, Cena…); para un nombre distinto usa <b># Nombre</b>. Las alternativas van como <b>Opción 1:</b>, <b>Opción 2:</b>… y cada alimento en su renglón." : "Un ejercicio por renglón, por ejemplo «Press banca | 4 x 8-10 | Descanso: 90 s | Técnica: RIR 2 | Nota: …». Un renglón que termina en «:» se ve como subtítulo."}</p>`;
     const ta = $("[data-text]", body);
-    ta.oninput = () => { if (isDiet) t.meals = textToMeals(ta.value); else t.items = textToItems(ta.value); count(t); change(); };
+    ta.oninput = () => { if (isDiet) t.meals = keepIds(t.meals, normalizeMeals(textToMeals(ta.value)).map(({ legacy, ...m }) => m)); else t.items = textToItems(ta.value); count(t); change(); };
     count(t);
   }
 
@@ -160,16 +162,7 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
     $$("[data-rm]", body).forEach((b) => (b.onclick = () => { list.splice(+b.dataset.rm, 1); commit(); redraw(); }));
   };
 
-  function mealRows(body, t) {
-    const redraw = () => mealRows(body, t);
-    body.innerHTML = `${t.meals.map((m, i) => `<div class="meal-edit"><div class="row gap-s"><input class="inp grow" data-mn="${i}" value="${esc(m.name)}" aria-label="Nombre de la comida">${moveBtns(i, t.meals.length)}</div>
-      <textarea class="inp" rows="${Math.min(9, Math.max(2, m.text.split("\n").length))}" data-mt="${i}" placeholder="Alimentos, cantidades y equivalencias" aria-label="Contenido de ${esc(m.name)}">${esc(m.text)}</textarea></div>`).join("")}
-      <button type="button" class="btn btn-ghost sm" data-add>${icon("plus")} Agregar comida</button>`;
-    $$("[data-mn]", body).forEach((x) => (x.oninput = () => { t.meals[+x.dataset.mn].name = x.value; change(); }));
-    $$("[data-mt]", body).forEach((x) => (x.oninput = () => { t.meals[+x.dataset.mt].text = x.value; count(t); change(); }));
-    $("[data-add]", body).onclick = () => { if (t.meals.length >= MAX_MEALS) return toast(`Máximo ${MAX_MEALS} comidas por protocolo`, "err"); t.meals.push({ name: `Comida ${t.meals.length + 1}`, text: "" }); change(); redraw(); $$("[data-mt]", body).at(-1)?.focus(); };
-    bindMove(body, t.meals, () => change(), redraw); count(t);
-  }
+  function mealRows(body, t) { ui.meals = mealsEditor(body, t, { data, onChange: () => { count(t); change(); } }); count(t); }
 
   function exRows(body, t) {
     const list = t.items, others = data.tabs.filter((x) => x !== t && x.type !== "descanso");
@@ -197,20 +190,33 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
     /** Abre una pestaña y, si se pide, el campo exacto de un ejercicio (lo usan los avisos) */
     goto(id, item, field = "name") {
       if (!data.tabs.some((t) => t.id === id)) return;
+      if (isDiet) { ui.sel = id; ui.mode = "rows"; ui.adding = false; draw(); if (item) ui.meals?.goto(item, field); else $("[data-panel]", host)?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
       ui.sel = id; ui.mode = "rows"; ui.adding = false; draw();
       const x = item === undefined ? $("[data-panel]", host) : $(`[data-row="${item}"] [data-f="${field}"]`, host);
       x?.scrollIntoView({ block: "center", behavior: "smooth" }); if (item !== undefined) x?.focus({ preventScroll: true });
     },
     /** Cambia todo el contenido (importar, plantilla) */
-    load(next) { data.tabs = next.tabs; data.week = next.week; data.notes = next.notes; if (!isDiet) { data.name = next.name || ""; data.guides = next.guides; } ui.sel = data.tabs[0]?.id || null; ui.mode = "rows"; ui.adding = false; onChange(); draw(); },
+    load(next) { data.tabs = next.tabs; data.week = next.week; data.notes = next.notes; if (isDiet && next.tolerance != null) data.tolerance = next.tolerance; if (!isDiet) { data.name = next.name || ""; data.guides = next.guides; } ui.sel = data.tabs[0]?.id || null; ui.mode = "rows"; ui.adding = false; onChange(); draw(); },
   };
 }
 
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
+/** Texto de todas las comidas (modo «Texto»): se vuelve a leer igual */
+const dietText = (meals) => meals.map((m) => `# ${m.name}${m.time ? ` (${m.time})` : ""}\n${mealText(m)}`.trim()).join("\n\n");
+/** Al editar como texto se conservan los ids de comidas y opciones (los registros del atleta dependen de ellos) */
+function keepIds(old, next) {
+  const used = new Set();
+  return next.map((m, i) => {
+    const o = old.find((x) => !used.has(x.id) && x.name.trim().toLowerCase() === m.name.trim().toLowerCase()) || (!used.has(old[i]?.id) ? old[i] : null);
+    if (!o) return { ...m, id: "m" + Math.random().toString(36).slice(2, 9) };
+    used.add(o.id);
+    return { ...m, id: o.id, options: m.options.map((x, j) => ({ ...x, id: o.options[j]?.id || "o" + Math.random().toString(36).slice(2, 9), photo: x.photo || o.options[j]?.photo || "" })) };
+  });
+}
 /** Resumen de un plan para listas y vistas previas */
 export function planSummary(kind, data) {
   return data.tabs.map((t) => ({ name: t.name, days: DAYS_ORDER.filter((k) => data.week?.[k] === t.id).map((k) => DAY_SHORT[k]),
-    detail: kind === "diet" ? `${t.meals.length} comida${t.meals.length === 1 ? "" : "s"}${t.target?.kcal ? ` · ${t.target.kcal} kcal` : ""}`
+    detail: kind === "diet" ? `${plural(t.meals.length, "comida")}${t.meals.some((m) => m.options?.length > 1) ? ` · ${plural(t.meals.reduce((a, m) => a + (m.options?.length || 1), 0), "opción", "opciones")}` : ""}${t.target?.kcal ? ` · ${t.target.kcal} kcal` : ""}`
       : isRest(t) && !t.items.length ? (t.cardio.trim() ? "solo cardio" : "descanso") : `${plural(exercisesOf(t).length, "ejercicio")}${t.cardio ? " + cardio" : ""}` }));
 }
 export const summaryHTML = (kind, data) => `<ul class="pc-sum">${planSummary(kind, data).map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.detail)}${x.days.length ? ` · ${x.days.join(", ")}` : ` · <span class="txt-warn">sin día</span>`}</small></li>`).join("")}</ul>`;

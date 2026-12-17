@@ -1,5 +1,5 @@
 // Verifica que cada nombre importado entre módulos locales exista como export.  Uso: node pruebas/imports.mjs
-import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { spawnSync } from "child_process";
 const base = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const files = [...fs.readdirSync(base + "/js").filter((x) => x.endsWith(".js")).map((x) => "js/" + x), ...fs.readdirSync(base + "/js/views").map((x) => "js/views/" + x)];
 const exportsOf = (t) => {
@@ -11,6 +11,9 @@ const exportsOf = (t) => {
 let bad = 0;
 for (const f of files) {
   const s = fs.readFileSync(path.join(base, f), "utf8");
+  // Sintaxis como módulo (detecta, por ejemplo, un nombre importado dos veces)
+  const syn = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: s, encoding: "utf8" });
+  if (syn.status) { console.log("SINTAXIS", f, "→", (syn.stderr.match(/SyntaxError.*/) || [""])[0]); bad++; }
   const check = (names, from, tag = "") => {
     const ex = exportsOf(fs.readFileSync(path.join(base, path.dirname(f), from), "utf8"));
     for (const n of names) if (!ex.has(n)) { console.log("FALTA" + tag, f, "→", from, n); bad++; }

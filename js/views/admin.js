@@ -560,7 +560,7 @@ const SECTIONS = {
     if (soft && S.ctabFor === id && $("[data-ctab]", el)) { $(".client-hero", el).innerHTML = hero; return; }
     const tabs = [["seguimiento", "Seguimiento"], ["datos", "Ficha"],
       ...(can("checks.review") ? [["checks", "Checks"]] : []), ...(can("progress") ? [["progreso", "Progreso"]] : []),
-      ...(can("programs") ? [["dieta", "Nutrición"], ["rutina", "Entrenamiento"], ["diario", "Diario de comidas"]] : []),
+      ...(can("programs") ? [["dieta", "Nutrición"], ["adherencia", "Adherencia"], ["rutina", "Entrenamiento"], ["diario", "Diario de comidas"]] : []),
       ...(can("finance") ? [["pagos", "Pagos"]] : [])];
     const keys = tabs.map((t) => t[0]);
     if (S.ctabFor !== id) { S.ctab = null; S.ctabFor = id; }
@@ -863,6 +863,7 @@ const CTABS = {
   },
 
   diario: (c, S, m) => coachDiarioTab(c, S, m),
+  adherencia: async (c, S, m) => (await import("../nutri-stats.js")).nutritionStatsTab(c, S, m),
 
   async pagos(c, S, m) {
     const pays = (await getDocs(query(collection(db, "payments"), where("memberId", "==", m.id)))).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.date.localeCompare(a.date));

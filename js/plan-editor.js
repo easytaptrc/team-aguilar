@@ -7,6 +7,7 @@ import { DAY_LABEL, MAX_MEALS, normalize, toDoc, mergePlan, unassignedDays, chec
 import { planCore } from "./plan-core.js";
 import { importDialog } from "./plan-import.js";
 import { warningsHTML, allWarnings, bindReview } from "./plan-review.js";
+import { dietWarnings } from "./nutri-model.js";
 import { pickTemplate, templatePlans, saveAsTemplateDialog } from "./templates.js";
 import { exportPlan } from "./docs.js";
 import { uploadPlanPdf, removePlanPdf, mountPdfViewer, MAX_PDF_MB } from "./pdfplan.js";
@@ -40,7 +41,7 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
       <div class="pc-tools"><button type="button" class="btn btn-metal sm" data-import>${icon("download", "rot180")} Pegar o importar</button>
         <button type="button" class="btn btn-ghost sm" data-tpl>${icon("copy")} Plantillas</button>
         <div class="menu-wrap"><button type="button" class="btn btn-ghost sm" data-more aria-haspopup="true">Más</button>
-          <div class="menu" data-menu hidden><button type="button" data-savetpl>Guardar como plantilla</button>
+          <div class="menu" data-menu hidden><button type="button" data-savetpl>Guardar como plantilla</button>${kind === "diet" ? `<button type="button" data-prev>Restaurar versión anterior</button>` : ""}
             ${[["pdf", "Descargar PDF"], ["xlsx", "Descargar Excel"], ["txt", "Descargar texto"], ["copy", "Copiar texto"], ["whatsapp", "Enviar por WhatsApp"]].map(([k, l]) => `<button type="button" data-fmt="${k}">${l}</button>`).join("")}</div></div></div></div>
     <div data-notes></div>
     <div data-warnbox></div>
@@ -88,8 +89,8 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
 
   /** Avisos del entrenamiento: se recalculan con cada cambio (solo mientras hay algo por publicar) */
   function paintWarn() {
-    const box = $("[data-warnbox]", c); if (!box || kind !== "routine") return;
-    const list = st.dirty ? allWarnings(st.data, st.warnings) : [], was = $(".pr-warn", box)?.open;
+    const box = $("[data-warnbox]", c); if (!box) return;
+    const list = !st.dirty ? [] : kind === "routine" ? allWarnings(st.data, st.warnings) : dietWarnings(st.data, st.source || null), was = $(".pr-warn", box)?.open;
     box.innerHTML = warningsHTML(list, { dismiss: st.warnings.length > 0 });
     if (was !== undefined && $(".pr-warn", box)) $(".pr-warn", box).open = was;
     bindReview(box, list, (tab, item, field) => core.goto(tab, item, field));
@@ -99,10 +100,10 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
 
   /** Guarda en la cuenta del cliente uno o los dos planes. Pregunta una sola vez si falta algo. → true si se publicó */
   async function publishPlans(plans) {
-    const list = Object.entries(plans), ask = [];
+    const list = Object.entries(plans).filter(([k]) => !k.startsWith("__")), ask = [];
     if (st.dirty && !plans[kind]) keep(); // el borrador de este plan no se publica ahora: se conserva
     for (const [k, data] of list) {
-      const big = k === "diet" && data.tabs.find((t) => t.meals.filter((x) => x.name.trim() || x.text.trim()).length > MAX_MEALS);
+      const big = k === "diet" && data.tabs.find((t) => t.meals.length > MAX_MEALS);
       if (big) { toast(`«${big.name}» tiene más de ${MAX_MEALS} comidas. Júntalas o divide el protocolo.`, "err"); return false; }
       if (!data.tabs.length) { ask.push("El plan está vacío y se le quitará al cliente."); continue; }
       if (k !== kind && (await getOther()).tabs.length) ask.push(`Ya hay un plan de ${T.otherName} y se va a reemplazar.`);
@@ -114,7 +115,18 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
     try {
       // Un solo lote: o se guardan los dos planes o ninguno. merge conserva el PDF adjunto; lo demás va siempre completo.
       const lot = writeBatch(db);
-      list.forEach(([k, data]) => lot.set(ref(m.id, k), { ...toDoc(k, data), updatedAt: serverTimestamp(), updatedBy: ME.uid }, { merge: true }));
+      for (const [k, data] of list) {
+        const next = { ...toDoc(k, data), updatedAt: serverTimestamp(), updatedBy: ME.uid };
+        if (k === "diet") {
+          // Versiones: se guarda la anterior (para restaurarla) y el texto original importado; los registros del atleta guardan su propia copia
+          const cur = k === kind ? saved : (await getDoc(ref(m.id, k)).catch(() => null))?.data() || {};
+          next.version = (Number(cur.version) || 0) + 1; next.publishedAt = serverTimestamp();
+          if (Array.isArray(cur.tabs) && cur.tabs.length || Array.isArray(cur.meals) && cur.meals.length) lot.set(ref(m.id, "diet_prev"), { ...cur, archivedAt: serverTimestamp() });
+          const src = k === kind ? st.source : readDraft(m.id, k)?.source || plans.__source || "";
+          if (src) lot.set(ref(m.id, "diet_source"), { text: String(src).slice(0, 200000), at: serverTimestamp(), by: ME.uid, version: next.version });
+        }
+        lot.set(ref(m.id, k), next, { merge: true });
+      }
       await lot.commit();
     } catch (err) { console.error(err); toast(err.code === "permission-denied" ? "Tu rol no puede cambiar este plan" : "No se pudo publicar. Lo que preparaste sigue aquí.", "err"); return false; }
     clearTimeout(timer); list.forEach(([k]) => writeDraft(m.id, k, null)); st.dirty = false;
@@ -143,7 +155,7 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
   }
   const after = (r) => toast(r.mine && r.other ? `Listo para revisar. También quedó un borrador de ${T.otherName}.` : r.mine ? "Listo para revisar. Aún no se publica." : `Se cargó solo ${T.otherName}: revísalo en su pestaña.`);
   const openImport = () => importDialog({ kind, hasContent: () => st.data.tabs.length > 0, onLoad: async (r, mode) => after(await take(r, { mode, loose: r.loose, notices: r.notices, warnings: r.warnings, source: r.source })),
-    onPublish: (r) => publishPlans(Object.fromEntries(["routine", "diet"].filter((k) => r[k].tabs.length).map((k) => [k, r[k]]))) });
+    onPublish: (r) => publishPlans(Object.assign(Object.fromEntries(["routine", "diet"].filter((k) => r[k].tabs.length).map((k) => [k, r[k]])), { __source: r.source })) });
   async function openTemplate() {
     const t = await pickTemplate(T.kinds); if (!t) return;
     const single = t.kind === "protocol" || t.kind === "session";
@@ -158,6 +170,13 @@ export async function mountPlanTab(c, S, m, kind, { weight } = {}) {
   $("[data-more]", c).onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
   const close = (e) => { if (!menu.isConnected) return document.removeEventListener("click", close); if (!e.target.closest(".menu-wrap")) menu.hidden = true; };
   document.addEventListener("click", close);
+  $("[data-prev]", c)?.addEventListener("click", async () => {
+    menu.hidden = true;
+    const p = (await getDoc(ref(m.id, "diet_prev")).catch(() => null))?.data();
+    if (!p) return toast("No hay una versión anterior guardada", "info");
+    if (!(await confirmDialog(`¿Cargar la versión ${p.version || "anterior"} como borrador? Podrás revisarla antes de publicarla.`, "Cargar"))) return;
+    st.source = ""; st.loose = []; st.notices = ["Cargaste la versión anterior. Publica para que el cliente la vuelva a ver."]; core.load(normalize("diet", p)); st.dirty = true; keep(); paintBar(); paintNotes(); paintWarn();
+  });
   $("[data-savetpl]", c).onclick = () => { menu.hidden = true; if (!st.data.tabs.length) return toast("Todavía no hay nada que guardar", "err"); saveAsTemplateDialog({ kind, data: st.data, tab: core.current(), getOther }); };
   $$("[data-fmt]", c).forEach((b) => (b.onclick = async () => {
     menu.hidden = true; if (!st.data.tabs.length) return toast("Todavía no hay plan", "err");

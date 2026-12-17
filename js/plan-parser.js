@@ -6,13 +6,14 @@ import { str, strip, cap } from "./text.js";
 import { DAYS_ORDER, DAY_LABEL, MAX_MEALS, MUSCLE_RX, newId, emptyWeek, cleanWeek, daysText, suggestDietWeek, parseKcal, parseMacroText } from "./plan-model.js";
 import { DAY, DAY_LIST, daysIn, onlyDays } from "./plan-days.js";
 import { parseRoutine } from "./routine-parser.js";
+import { mergeMenuTabs, parseMealText, mealText, normalizeMeal } from "./nutri-model.js";
 export { parseExercise, formatExercise } from "./exercise-line.js";
 export { daysIn } from "./plan-days.js";
 
 const BULLET_RX = /^(?:[•*▪●○·]\s*|[-–]\s+)/;
 
 /* ================= Comidas ↔ texto (modo «Texto» de un protocolo) ================= */
-const MEAL_RX = /^(?:\d{1,2}[.)]\s+)?(desayuno|almuerzo|colacion(?:\s*(?:\d|am\b|pm\b|matutina|vespertina|nocturna))?|media\s+(?:manana|tarde)|comida\s*#?\s*\d{1,2}|(?:primera|segunda|tercera|cuarta|quinta|sexta|1ra|2da|3ra|4ta|5ta|6ta)\s+comida|(?:comida\s+)?(?:pre|post|intra)[\s-]?(?:entren\w*|workout)|comida|merienda|cena|snack(?:\s*\d)?|antes de (?:dormir|entrenar)|despues de entrenar|en ayunas|ayunas|al despertar|suplement(?:os|acion))(?![a-z0-9])/;
+const MEAL_RX = /^(?:\d{1,2}[.)]\s+)?(desayuno|almuerzo|colacion(?:\s*(?:\d|am\b|pm\b|matutina|vespertina|nocturna))?|media\s+(?:manana|tarde)|comida\s*#?\s*\d{1,2}(?![:.]\d{2}|\s*(?:am|pm|a\.\s?m|p\.\s?m|hrs?\b|h\b))|(?:primera|segunda|tercera|cuarta|quinta|sexta|1ra|2da|3ra|4ta|5ta|6ta)\s+comida|(?:comida\s+)?(?:pre|post|intra)[\s-]?(?:entren\w*|workout)|comida|merienda|cena|snack(?:\s*\d)?|antes de (?:dormir|entrenar)|despues de entrenar|en ayunas|ayunas|al despertar|suplement(?:os|acion))(?![a-z0-9])/;
 const TIME_RX = /^\(?\s*\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.?\s?m\.?|p\.?\s?m\.?|hrs?|h)?\s*\)?(?=\s*(?:$|[:\-–—|]))/i;
 const LEAD_SEP = /^[\s:.\-–—)|]+/;
 
@@ -173,6 +174,8 @@ export function parseProgram(text, { only = null } = {}) {
 
       // 4. Protocolos de nutrición, comidas y metas
       {
+        // «OPCIÓN 2» / «Menú B» seguido de «Desayuno…»: es un día completo alterno (después se junta por comida)
+        if (short && /^(?:opcion|alternativa|menu|dia tipo)\s*(?:#|no\.?\s*)?(?:\d{1,2}|[a-e])(?![a-z0-9])/.test(n) && matchMeal(L.slice(i + 1).find((x) => x.trim()) || "")) { openTab(bare(line).replace(/[:.]+$/, ""), []); return; }
         if (short && !EX_RX.test(n) && PROTO_RX.some((r) => r.test(n)) && (only || ahead(i) || sec) === "diet") {
           const kc = kcalIn(n);
           let name = bare(line).replace(/\s*\(([^)]*)\)/g, (x, a) => (onlyDays(a) ? "" : x)).replace(/\s*[:\-–—|]\s*([^:|]*)$/, (x, a) => (onlyDays(a) ? "" : x));
@@ -190,8 +193,10 @@ export function parseProgram(text, { only = null } = {}) {
           return;
         }
         if (sec !== "routine" || !ses) {
-          const kc = kcalIn(n), isMac = n.length < 90 && /\d+\s*g\b/.test(n) && (/^macros?\b/.test(n) || (!meal && /proteina|carbohidrato|grasa|\bp\s*:?\s*\d/.test(n)));
-          const total = /^(?:total|calor|plan|kcal|meta|requerimiento|macros?)/.test(n);
+          // Dentro de una comida, las calorías y macros son de esa comida u opción, salvo que digan que son del día
+          const dayLevel = /(?:del dia|diari[oa]s?|al dia|totales del|^meta|^requerimiento|^objetivo|^plan\b)/.test(n);
+          const kc = kcalIn(n), isMac = n.length < 90 && /\d+\s*g\b/.test(n) && (meal ? dayLevel : /^macros?\b/.test(n) || /proteina|carbohidrato|grasa|\bp\s*:?\s*\d/.test(n));
+          const total = meal ? dayLevel : /^(?:total|calor|plan|kcal|meta|requerimiento|macros?)/.test(n);
           if ((kc && n.length < 70 && (!meal || total)) || isMac) {
             const t = tab && sec === "diet" ? tab.target : pend;
             if (kc >= 500 && kc <= 10000) t.kcal ||= kc;
@@ -224,6 +229,8 @@ export function parseProgram(text, { only = null } = {}) {
     routine: R.routine,
   };
   out.diet.week = cleanWeek(out.diet.week, out.diet.tabs);
+  // «Menú 1 / Menú 2 / Menú 3» con el día completo → un solo protocolo con opciones por comida
+  if (mergeMenuTabs(out.diet)) notices.add("Los menús completos se juntaron en un solo plan: cada comida quedó con sus opciones (Opción 1, 2, 3…). Revísalo.");
   if (out.diet.tabs.some((t) => t.meals.length > MAX_MEALS)) notices.add(`Hay un protocolo con más de ${MAX_MEALS} comidas; revisa que se haya separado bien.`);
   if (out.diet.tabs.length === 1 && !DAYS_ORDER.some((k) => out.diet.week[k])) DAYS_ORDER.forEach((k) => (out.diet.week[k] = out.diet.tabs[0].id));
   else if (suggestDietWeek(out.diet, out.routine)) notices.add("La nutrición de cada día se asignó según los días de entrenamiento y descanso. Revísala.");

@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "description": "Pruebas automáticas: reglas de seguridad, estrés de reservas y punto de venta (contra emuladores de Firebase)",
-  "scripts": { "reglas": "node reglas.test.mjs", "imports": "node imports.mjs", "planes": "node planes.test.mjs", "entrenamiento": "node entrenamiento.test.mjs" },
+  "scripts": { "reglas": "node reglas.test.mjs", "imports": "node imports.mjs", "planes": "node planes.test.mjs", "entrenamiento": "node entrenamiento.test.mjs", "nutricion": "node nutricion.test.mjs", "semilla": "node semilla-emulador.mjs" },
   "devDependencies": { "@firebase/rules-unit-testing": "^4.0.1", "firebase": "^11.10.0" }
 }

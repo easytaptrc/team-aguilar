@@ -98,7 +98,7 @@ service cloud.firestore {
         allow write: if sub in ['plan', 'planfiles', 'progress', 'photos', 'attendance']
           && (isAdmin() || coachOf(id));
         // Otras subcolecciones antiguas (p. ej. checkins): solo admin
-        allow read, write: if !(sub in ['plan', 'planfiles', 'progress', 'photos', 'attendance', 'foodlog', 'myfoods', 'checks'])
+        allow read, write: if !(sub in ['plan', 'planfiles', 'progress', 'photos', 'attendance', 'foodlog', 'myfoods', 'checks', 'prefs'])
           && isAdmin();
       }
 
@@ -124,6 +124,12 @@ service cloud.firestore {
         // Admin: sin restricción (respaldos y limpieza)
         allow write: if isAdmin();
       }
+      // Preferencias de nutrición del socio (favoritos y lista de supermercado). Las escribe solo el socio; el coach y la oficina las leen.
+      match /prefs/{p} {
+        allow read: if isOwner(id) || office() || coachOf(id);
+        allow create, update: if isOwner(id) && p == 'nutrition' && prefsOk(request.resource.data);
+        allow delete: if isOwner(id) || isAdmin();
+      }
       // Alimentos propios del socio (etiquetas / códigos de barras)
       match /myfoods/{f} {
         allow read: if isOwner(id) || office() || coachOf(id);
@@ -134,12 +140,23 @@ service cloud.firestore {
 
     function foodlogOk(day, d) {
       return day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && d.date == day
-        && d.keys().hasOnly(["date", "items", "water", "note", "updatedAt", "coachNote", "coachAt", "done", "mealsTotal"])
+        && d.keys().hasOnly(["date", "items", "water", "note", "updatedAt", "coachNote", "coachAt", "done", "mealsTotal", "sel", "meals", "proto", "pv"])
         && (!("items" in d) || (d.items is list && d.items.size() <= 150))
         && (!("water" in d) || (d.water is number && d.water >= 0 && d.water <= 20000))
         && (!("note" in d) || (d.note is string && d.note.size() <= 600))
         && (!("done" in d) || (d.done is map && d.done.size() <= 20))
-        && (!("mealsTotal" in d) || (d.mealsTotal is int && d.mealsTotal >= 0 && d.mealsTotal <= 20));
+        && (!("mealsTotal" in d) || (d.mealsTotal is int && d.mealsTotal >= 0 && d.mealsTotal <= 20))
+        // Menú elegido por comida y comidas completadas (con copia de sus valores); ver js/nutri-model.js
+        && (!("sel" in d) || (d.sel is map && d.sel.size() <= 20))
+        && (!("meals" in d) || (d.meals is map && d.meals.size() <= 20))
+        && (!("proto" in d) || (d.proto is string && d.proto.size() <= 40))
+        && (!("pv" in d) || (d.pv is int && d.pv >= 0 && d.pv <= 1000000));
+    }
+    function prefsOk(d) {
+      return d.keys().hasOnly(["favs", "grocery", "updatedAt"])
+        && (!("favs" in d) || (d.favs is list && d.favs.size() <= 200))
+        && (!("grocery" in d) || (d.grocery is map && d.grocery.keys().hasOnly(["range", "checked"])
+          && (!("checked" in d.grocery) || (d.grocery.checked is map && d.grocery.checked.size() <= 300))));
     }
     function coachNoteOk(d) {
       return (!("coachNote" in d) || (d.coachNote is string && d.coachNote.size() <= 1000))
@@ -251,5 +268,20 @@ service cloud.firestore {
         || (request.resource.data.owner == 'device' && request.resource.data.keys().hasOnly(['owner', 'at', 'platform']));
       allow read, delete: if isAdmin();
     }
+
+    // Fotos de platillos de los planes de nutrición (imagen comprimida). Las sube el equipo; las ve cualquier usuario con sesión
+    // (los ids son aleatorios y solo aparecen dentro del plan de cada socio).
+    match /mealphotos/{pid} {
+      allow read: if signedIn();
+      allow create, update: if (isAdmin() || isCoach()) && pid.matches('[A-Za-z0-9_-]{4,40}')
+        && (resource == null || isAdmin() || resource.data.by == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['data', 'by', 'at'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 300000
+        && request.resource.data.data.matches('data:image/(jpeg|png|webp);base64,.*')
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin() || (isCoach() && resource.data.by == request.auth.uid);
+    }
+    // Uso de la importación inteligente: solo lo lee y escribe el servidor
+    match /aiusage/{uid} { allow read, write: if false; }
   }
 }

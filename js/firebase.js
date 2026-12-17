@@ -7,7 +7,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
   collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, Timestamp,
-  runTransaction, writeBatch, increment,
+  runTransaction, writeBatch, increment, deleteField, documentId, startAt, endAt,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const firebaseConfig = {
@@ -27,8 +27,6 @@ export const VAPID_KEY = "";
 // Dominio interno para convertir usuario/ID en correo de Firebase Auth (no se envían correos).
 export const AUTH_DOMAIN = "teamaguilar.app";
 export const ADMIN_USER = "aguilar";
-// Cloud Functions del proyecto (Wallet, etc.)
-export const FUNCTIONS_URL = "https://us-central1-ssas-pos.cloudfunctions.net";
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -36,6 +34,8 @@ export const auth = getAuth(app);
 // Pruebas locales: con ?emu=1 en localhost se usan los emuladores de Firebase (nunca en producción)
 export const EMULATOR = ["localhost", "127.0.0.1"].includes(location.hostname)
   && (new URLSearchParams(location.search).has("emu") || sessionStorage.getItem("ta_emu") === "1");
+// Cloud Functions del proyecto (Wallet, respaldos, importación inteligente). Con emuladores, las locales.
+export const FUNCTIONS_URL = EMULATOR ? "http://127.0.0.1:5101/ssas-pos/us-central1" : "https://us-central1-ssas-pos.cloudfunctions.net";
 export const db = initializeFirestore(app, { localCache: EMULATOR ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 if (EMULATOR) {
   sessionStorage.setItem("ta_emu", "1");
@@ -54,7 +54,7 @@ export {
   signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged,
   updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential,
   doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit,
-  getDocs, onSnapshot, serverTimestamp, Timestamp, runTransaction, writeBatch, increment,
+  getDocs, onSnapshot, serverTimestamp, Timestamp, runTransaction, writeBatch, increment, deleteField, documentId, startAt, endAt,
 };
 
 export const adminEmail = () => `${ADMIN_USER}@${AUTH_DOMAIN}`;

@@ -159,3 +159,4 @@ exports.deleteMemberAuth = onDocumentDeleted("members/{id}", async (event) => {
 });
 exports.dailyBackup = require("./backup").dailyBackup;
 exports.backups = require("./backup").backups;
+exports.nutritionImport = require("./nutrition-ai").nutritionImport;

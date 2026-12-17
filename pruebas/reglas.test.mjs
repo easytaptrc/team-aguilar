@@ -1,7 +1,7 @@
 // Pruebas de las reglas de Firestore contra el emulador (127.0.0.1:8180).
 // Uso: en la carpeta del proyecto → npx firebase-tools@13 emulators:start --only auth,firestore --project ssas-pos  ·  luego en pruebas → node reglas.test.mjs
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, serverTimestamp, Timestamp, increment, writeBatch } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, serverTimestamp, Timestamp, increment, writeBatch, deleteField } from "firebase/firestore";
 import fs from "fs";
 
 const env = await initializeTestEnvironment({
@@ -327,6 +327,39 @@ await t("socio lee catálogo del coach", assertSucceeds(getDocs(collection(ana, 
 await t("ATAQUE: anónimo lee catálogo", assertFails(getDocs(collection(anon, "foods"))));
 await t("ATAQUE: socio edita catálogo del coach", assertFails(setDoc(doc(ana, "foods/F1"), { name: "x", kcal: 1 })));
 await t("dueño agrega al catálogo", assertSucceeds(setDoc(doc(admin, "foods/F1"), { name: "Avena Quaker", kcal: 380, p: 13, c: 67, f: 7 })));
+
+// ---- Nutrición v2: menú elegido, comidas completadas, favoritos, fotos de platillos ----
+const REC = { o: "m0o1", n: "Huevos", m: "Desayuno", k: 420, p: 32, c: 20, f: 22, t: "t1", v: 3 };
+await t("socio elige opción de una comida", assertSucceeds(setDoc(doc(ana, "members/TA1001/foodlog/2026-12-20"), { date: "2026-12-20", sel: { m0: "m0o1" }, updatedAt: serverTimestamp() }, { merge: true })));
+await t("socio completa comida con copia de valores", assertSucceeds(setDoc(doc(ana, `members/TA1001/foodlog/${day}`), { date: day, sel: { m0: "m0o1" }, meals: { m0: { ...REC, at: serverTimestamp() } }, done: { m0: true }, mealsTotal: 5, proto: "t1", pv: 3, updatedAt: serverTimestamp() }, { merge: true })));
+await t("socio desmarca una comida", assertSucceeds(updateDoc(doc(ana, `members/TA1001/foodlog/${day}`), { "meals.m0": deleteField(), "done.m0": deleteField(), updatedAt: serverTimestamp() })));
+await t("ATAQUE: sel que no es mapa", assertFails(setDoc(doc(ana, `members/TA1001/foodlog/${day}`), { sel: "m0o1" }, { merge: true })));
+await t("ATAQUE: más de 20 comidas completadas", assertFails(setDoc(doc(ana, `members/TA1001/foodlog/${day}`), { meals: Object.fromEntries(Array.from({ length: 21 }, (_, i) => ["m" + i, REC])) }, { merge: true })));
+await t("ATAQUE: versión de plan no entera", assertFails(setDoc(doc(ana, `members/TA1001/foodlog/${day}`), { pv: "3" }, { merge: true })));
+await t("ATAQUE: socio completa comidas de otro", assertFails(setDoc(doc(beto, `members/TA1001/foodlog/${day}`), { date: day, meals: { m0: REC } }, { merge: true })));
+await t("ATAQUE: coach marca comidas por el socio", assertFails(setDoc(doc(coachA, `members/TA1001/foodlog/${day}`), { meals: { m0: REC } }, { merge: true })));
+await t("ATAQUE: socio cambia su plan (metas, macros)", assertFails(setDoc(doc(ana, "members/TA1001/plan/diet"), { tabs: [], target: { kcal: 5000 } }, { merge: true })));
+await t("socio guarda favoritos y lista", assertSucceeds(setDoc(doc(ana, "members/TA1001/prefs/nutrition"), { favs: ["t1|m0|m0o1"], grocery: { range: "2026-12-14_2026-12-20", checked: { avena: true } }, updatedAt: serverTimestamp() })));
+await t("socio lee sus favoritos", assertSucceeds(getDoc(doc(ana, "members/TA1001/prefs/nutrition"))));
+await t("coach lee favoritos de su cliente", assertSucceeds(getDoc(doc(coachA, "members/TA1001/prefs/nutrition"))));
+await t("ATAQUE: coach ajeno lee favoritos", assertFails(getDoc(doc(coachB, "members/TA1001/prefs/nutrition"))));
+await t("ATAQUE: socio escribe favoritos de otro", assertFails(setDoc(doc(beto, "members/TA1001/prefs/nutrition"), { favs: [] })));
+await t("ATAQUE: socio lee favoritos de otro", assertFails(getDoc(doc(beto, "members/TA1001/prefs/nutrition"))));
+await t("ATAQUE: preferencias con campos extra", assertFails(setDoc(doc(ana, "members/TA1001/prefs/nutrition"), { favs: [], admin: true })));
+await t("ATAQUE: preferencias con otro nombre", assertFails(setDoc(doc(ana, "members/TA1001/prefs/otra"), { favs: [] })));
+await t("ATAQUE: coach escribe favoritos del socio", assertFails(setDoc(doc(coachA, "members/TA1001/prefs/nutrition"), { favs: [] })));
+await t("coach sube foto de platillo", assertSucceeds(setDoc(doc(coachA, "mealphotos/ph_abc123"), { data: IMG, by: "coachAuid", at: serverTimestamp() })));
+await t("socio ve foto de platillo", assertSucceeds(getDoc(doc(ana, "mealphotos/ph_abc123"))));
+await t("ATAQUE: anónimo ve foto de platillo", assertFails(getDoc(doc(anon, "mealphotos/ph_abc123"))));
+await t("ATAQUE: socio sube foto de platillo", assertFails(setDoc(doc(ana, "mealphotos/ph_x1"), { data: IMG, by: "anauid", at: serverTimestamp() })));
+await t("ATAQUE: coach reemplaza foto de otro coach", assertFails(setDoc(doc(coachB, "mealphotos/ph_abc123"), { data: IMG, by: "coachBuid", at: serverTimestamp() })));
+await t("ATAQUE: foto que no es imagen", assertFails(setDoc(doc(coachA, "mealphotos/ph_bad1"), { data: "javascript:alert(1)", by: "coachAuid", at: serverTimestamp() })));
+await t("ATAQUE: foto demasiado grande", assertFails(setDoc(doc(coachA, "mealphotos/ph_big1"), { data: "data:image/jpeg;base64," + "A".repeat(300001), by: "coachAuid", at: serverTimestamp() })));
+await t("ATAQUE: asistente sube foto", assertFails(setDoc(doc(asis, "mealphotos/ph_as1"), { data: IMG, by: "asisuid", at: serverTimestamp() })));
+await t("ATAQUE: nadie lee el uso de IA", assertFails(getDoc(doc(admin, "aiusage/coachAuid"))));
+await t("ATAQUE: coach se reinicia el límite de IA", assertFails(setDoc(doc(coachA, "aiusage/coachAuid"), { day: "2026-12-17", n: 0 })));
+await t("coach guarda versión anterior del plan de su cliente", assertSucceeds(setDoc(doc(coachA, "members/TA1001/plan/diet_prev"), { tabs: [], version: 2 })));
+await t("ATAQUE: coach ajeno guarda versión del plan", assertFails(setDoc(doc(coachB, "members/TA1001/plan/diet_prev"), { tabs: [] })));
 
 console.log(results.join("\n"));
 console.log(`\n${results.length - fail}/${results.length} correctas`);

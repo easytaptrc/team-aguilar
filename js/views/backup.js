@@ -3,9 +3,9 @@ import { db, doc, getDocs, collection, writeBatch, runTransaction, Timestamp, au
 import { $, $$, esc, icon, toast, modal, setBusy, ymd, fmtDateTime, saveBlob, gymNow } from "../ui.js";
 
 export const BACKUP_COLS = ["config", "members", "logins", "activations", "reservations", "slots", "payments", "chats", "notifications",
-  "templates", "announcements", "counters", "foods", "admins", "private", "tokens", "staff", "tasks", "stats"];
+  "templates", "announcements", "counters", "foods", "admins", "private", "tokens", "staff", "tasks", "stats", "mealphotos"];
 // Subcolecciones de cada socio (incluye el diario de alimentación y sus alimentos propios)
-const SUBS = { members: ["plan", "planfiles", "progress", "photos", "attendance", "foodlog", "myfoods", "checks", "checkins"], chats: ["messages"] };
+const SUBS = { members: ["plan", "planfiles", "progress", "photos", "attendance", "foodlog", "myfoods", "checks", "checkins", "prefs"], chats: ["messages"] };
 const enc = (v) => v instanceof Timestamp ? { __ts: v.toMillis() } : Array.isArray(v) ? v.map(enc) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) : v;
 const dec = (v) => v && typeof v === "object" && !Array.isArray(v) && "__ts" in v && Object.keys(v).length === 1 ? Timestamp.fromMillis(v.__ts) : Array.isArray(v) ? v.map(dec) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)])) : v;
 const today = () => ymd(gymNow());
@@ -125,4 +125,5 @@ export async function backupSection(el) {
     setBusy(btn, false);
   };
   loadAuto();
+  import("../nutri-migrate.js").then((m) => el.isConnected && m.migrationCard(el)).catch((e) => console.warn(e));
 }

@@ -7,6 +7,8 @@ import {
 } from "./foods.js";
 import { parseKcal, parseMacroText, dayKeyOf, normalizeDiet, normalizeRoutine, dietForDay } from "./plan-model.js";
 import { sessionHTML, bindSession, notesHTML, weekTableHTML } from "./plan-view.js";
+import { mealDone, plannedOption, dietTabForDay } from "./nutri-model.js";
+import { completeMeal, undoMeal, chooseOption } from "./nutri-app.js";
 export { parseKcal, parseMacroText };
 
 export const MEALS = [["desayuno", "Desayuno"], ["colacion1", "Colación AM"], ["comida", "Comida"], ["colacion2", "Colación PM"], ["cena", "Cena"], ["extra", "Extras / snacks"]];
@@ -167,15 +169,18 @@ export async function mountTodayCard(box, S) {
 }
 
 /* ================= «Hoy»: comidas del plan marcadas como hechas ================= */
-// foodlog/{día}.done = { "<índice en plan/diet.meals>": true }, mealsTotal = comidas del plan ese día.
+// foodlog/{día}.meals = { idComida: registro con la opción y sus valores } y done = { idComida: true } (ver nutri-model.js).
+// Días registrados con la versión anterior: done = { "<índice>": true }. mealsTotal = comidas del plan ese día.
 // El % del día = marcadas / mealsTotal. Semana = promedio de 7 días (día sin registro = 0 %).
 
 /** Comidas del plan con su índice original (las vacías no cuentan) */
 export function planMeals(diet) {
   return (Array.isArray(diet?.meals) ? diet.meals : []).map((m, i) => ({
-    i, name: String(m?.name || "").trim(), text: String(m?.text || "").trim(),
-  })).filter((m) => m.name || m.text).map((m) => ({ ...m, name: m.name || `Comida ${m.i + 1}` }));
+    i, id: m?.id || `m${i}`, meal: m, name: String(m?.name || "").trim(), text: String(m?.text || "").trim(),
+  })).filter((m) => m.name || m.text || m.meal?.options?.length).map((m) => ({ ...m, name: m.name || `Comida ${m.i + 1}` }));
 }
+/** ¿La comida de la lista está hecha? (registros nuevos por id y anteriores por posición) */
+const isDone = (log, m) => (m.meal?.options ? mealDone(log, m.meal, m.i) : log?.done?.[String(m.i)] === true);
 /** Índices marcados como hechos */
 export const doneKeys = (log) => Object.entries(log?.done || {}).filter(([, v]) => v === true).map(([k]) => k);
 /** Total de comidas del día: hoy manda el plan actual; días pasados usan el total guardado ese día */
@@ -249,7 +254,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
   let proto = null, session = null, meals = [], waterGoal = 2500;
   const pickDay = () => {
     const k = dayKeyOf(st.date);
-    proto = dietN.tabs.find((t) => t.id === dietN.week[k]) || null;
+    proto = dietTabForDay(dietN, routN, k).tab;
     session = routN.tabs.find((t) => t.id === routN.week[k]) || null;
     meals = planMeals(proto); st.open.clear();
     waterGoal = Math.round((tg.tgtFor(st.date)?.water || 2.5) * 1000);
@@ -270,10 +275,13 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
       if (e.code === "permission-denied") { st.log = prev; st.needItems ||= addItems; draw(); }
     }
   };
-  const toggle = (i) => {
-    const done = {}; doneKeys(st.log).forEach((k) => (done[k] = true));
-    if (done[i]) delete done[i]; else done[i] = true;
-    save({ done, mealsTotal: total() || meals.length });
+  const toggle = async (i) => {
+    const m = meals.find((x) => String(x.i) === String(i)); if (!m) return;
+    const fail = (e) => { console.error(e); toast(e.code === "permission-denied" ? "No se pudo guardar (permiso denegado)" : "No se pudo guardar. Revisa tu conexión.", "err"); };
+    const all = proto.meals;
+    if (isDone(st.log, m)) { undoMeal(S.id, st.date, { meals: all, meal: m.meal, log: st.log, index: m.i }).catch(fail); return; }
+    const opt = plannedOption(m.meal, st.log?.sel) || (await chooseOption(m.meal)); if (!opt) return;
+    completeMeal(S.id, st.date, { tab: proto, meals: all, meal: m.meal, option: opt, version: diet?.version, log: st.log }).catch(fail);
   };
 
   const listen = () => {
@@ -301,7 +309,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     if (!st.ready || !body.isConnected) return;
     const log = st.log || {};
     const tot = total(), pct = dayCompliance(st.log, tot);
-    const done = new Set(doneKeys(log));
+    const done = new Set(meals.filter((m) => isDone(log, m)).map((m) => String(m.i)));
     const water = Number(log.water) || 0;
     const glasses = Math.max(6, Math.min(16, Math.ceil(waterGoal / 250)));
     const firstLine = (s) => s.split("\n").find((l) => l.trim()) || "";
@@ -316,7 +324,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
       <div class="card reveal in hoy-list">${meals.map((m) => `
         <div class="hoy-meal ${done.has(String(m.i)) ? "on" : ""}">
           <button type="button" class="hoy-check" data-toggle="${m.i}" aria-pressed="${done.has(String(m.i))}" aria-label="${done.has(String(m.i)) ? "Desmarcar" : "Marcar"} ${esc(m.name)}">${icon("check")}</button>
-          <details ${st.open.has(m.i) ? "open" : ""} data-det="${m.i}"><summary><b>${esc(m.name)}</b>${m.text ? `<small>${esc(firstLine(m.text))}</small>` : ""}</summary>
+          <details ${st.open.has(m.i) ? "open" : ""} data-det="${m.i}"><summary><b>${esc(m.name)}</b>${eatenName(log, m) ? `<small>${icon("check")} ${esc(eatenName(log, m))}</small>` : m.meal?.options?.length > 1 ? `<small>${m.meal.options.length} opciones · <a class="link" href="#/app/dieta/${st.date}">ver menú</a></small>` : m.text ? `<small>${esc(firstLine(m.text))}</small>` : ""}</summary>
             ${m.text ? `<p class="pre small">${esc(m.text)}</p>` : ""}</details>
         </div>`).join("")}${notesHTML("Indicaciones de tu coach", [proto.notes, dietN.notes].filter((x) => x.trim()).join("\n"))}</div>`
       : dietN.tabs.length ? `<div class="card center reveal in"><p class="muted">${proto ? "Este día no tiene comidas para marcar." : "Tu coach no asignó nutrición para este día."}</p>${proto ? notesHTML(proto.name, proto.notes) : ""}<a class="btn btn-ghost w100 mt-s" href="#/app/dieta">${icon("apple")} Ver mi plan completo</a></div>`
@@ -337,6 +345,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     if (dietN.tabs.length) drawWeek();
   }
 
+  function eatenName(log, m) { const r = log?.meals?.[m.id]; return r ? r.n : ""; }
   async function drawWeek() {
     const keys = weekKeys(st.date);
     await fillWeek(S.id, keys, st.wk);
@@ -364,13 +373,13 @@ export async function mountHoyCard(box, S) {
     const [dietSnap, routSnap] = await Promise.all([...["diet", "routine"].map((k) => getDoc(doc(db, "members", S.id, "plan", k)).catch(() => null)), fillWeek(S.id, keys, cache, noItems)]);
     if (!box.isConnected) return;
     const diet = dietSnap?.data?.() || null, dietN = normalizeDiet(diet), routN = normalizeRoutine(routSnap?.data?.()), dk = dayKeyOf(t);
-    const proto = dietN.tabs.find((x) => x.id === dietN.week[dk]), session = routN.tabs.find((x) => x.id === routN.week[dk]);
+    const proto = dietTabForDay(dietN, routN, dk).tab, session = routN.tabs.find((x) => x.id === routN.week[dk]);
     const meals = planMeals(proto);
     const toca = `<div class="pv-today">${dietN.tabs.length > 1 ? `<a href="#/app/dieta">${icon("apple")}<span><small>Nutrición</small><b>${esc(proto?.name || "Sin asignar")}</b></span></a>` : ""}${routN.tabs.length ? `<a href="#/app/rutina">${icon("dumbbell")}<span><small>Entrenamiento</small><b>${esc(session?.name || "Sin asignar")}</b></span></a>` : ""}</div>`;
     const draw = () => {
       const log = cache.get(t);
       const tot = mealsTotalFor(log, meals.length, true), pct = dayCompliance(log, tot);
-      const done = new Set(doneKeys(log));
+      const done = new Set(meals.filter((m) => isDone(log, m)).map((m) => String(m.i)));
       const next = meals.find((m) => !done.has(String(m.i)));
       const week = weekCompliance(keys.map((k) => compliancePct(diet, k, cache.get(k), k === t)));
       box.innerHTML = `<div class="row between"><h3 class="h3">Hoy</h3><a href="#/app/hoy" class="link small">Abrir</a></div>
@@ -382,14 +391,12 @@ export async function mountHoyCard(box, S) {
             <button type="button" class="btn btn-metal" data-mark="${next.i}">${icon("check")} Hecha</button></div>` : `<p class="small center mt-s">${icon("check")} ¡Completaste todas tus comidas de hoy!</p>`}`
         : dietN.tabs.length ? `<p class="muted small">Hoy no tienes comidas asignadas.</p>` : `<p class="muted small">Cuando tu coach cargue las comidas de tu plan podrás marcarlas aquí.</p>`}`;
       $("[data-mark]", box)?.addEventListener("click", async (e) => {
-        const i = e.currentTarget.dataset.mark, prev = cache.get(t);
-        const doneMap = {}; doneKeys(prev).forEach((k) => (doneMap[k] = true)); doneMap[i] = true;
-        const patch = { done: doneMap, mealsTotal: meals.length };
-        cache.set(t, { ...(prev || { date: t }), ...patch });
+        const i = e.currentTarget.dataset.mark, prev = cache.get(t), m = meals.find((x) => String(x.i) === i);
+        const opt = plannedOption(m.meal, prev?.sel) || (await chooseOption(m.meal)); if (!opt) return;
+        cache.set(t, { ...(prev || { date: t }), meals: { ...(prev?.meals || {}), [m.id]: { o: opt.id, n: opt.name || m.name } }, done: { ...(prev?.done || {}), [m.id]: true } });
         draw();
-        const addItems = noItems.delete(t);
-        try { await writeFoodlog(S.id, t, patch, { addItems }); }
-        catch (err) { console.error(err); cache.set(t, prev); if (addItems) noItems.add(t); draw(); toast("No se pudo guardar", "err"); }
+        completeMeal(S.id, t, { tab: proto, meals: proto.meals, meal: m.meal, option: opt, version: diet?.version, log: prev })
+          .catch((err) => { console.error(err); cache.set(t, prev); draw(); toast("No se pudo guardar", "err"); });
       });
     };
     draw();

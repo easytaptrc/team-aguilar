@@ -1,7 +1,9 @@
 // Modelo de los programas: protocolos de nutrición y sesiones de entrenamiento por día de la semana.
 // Solo funciones puras (sin Firebase ni DOM): se prueban con `node pruebas/planes.test.mjs`.
 //
-// plan/diet    → { tabs:[{id,name,type,meals:[{name,text}],notes,target}], week:{lunes:idTab|null…}, notes, …espejo: meals,target,calories,macros }
+// plan/diet    → { schema:2, version, tolerance, tabs:[{id,name,type,meals:[comida],notes,target}], week:{lunes:idTab|null…}, notes, …espejo: meals,target,calories,macros }
+//   comida: { id, name, time, notes, same, options:[{ id, name, kcal, p, c, f, ingredients:[…], prep… }], text } (ver nutri-model.js)
+//   Los planes anteriores (comidas {name,text}) se leen igual: el texto se separa en opciones e ingredientes al abrirlos.
 // plan/routine → { name, tabs:[{id,name,type,muscles,items,cardio,notes, …espejo: text}], week:{lunes:idTab|null…}, guides, notes, …espejo: days }
 //   items: [{name,sets,reps,rest,tech,note}] — cada ejercicio con sus seis campos por separado; { name, heading:true } es un subtítulo
 //   guides: indicaciones del programa por tema { warmup, progress, intensity, rest, technique, cardio }; notes: las demás
@@ -9,6 +11,7 @@
 // La lectura de textos (pegados o sacados de un PDF) está en plan-parser.js (nutrición) y routine-parser.js (entrenamiento).
 import { str, strip, rows } from "./text.js";
 import { FIELDS, blankExercise, parseExercise, formatExercise } from "./exercise-line.js";
+import { normalizeMeals, toMealDoc, blankMeal, DEFAULT_TOLERANCE } from "./nutri-model.js";
 export { str, strip, rows, blankExercise };
 
 export const DAYS_ORDER = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
@@ -79,7 +82,7 @@ export const unassignedDays = (data) => DAYS_ORDER.filter((k) => !data.week[k]);
 export const cleanWeek = (week, tabs) => Object.fromEntries(DAYS_ORDER.map((k) => [k, tabs.some((t) => t.id === week?.[k]) ? week[k] : null]));
 
 /* ================= Leer planes (nuevos y anteriores) ================= */
-export const blankMeals = () => ["Desayuno", "Colación", "Comida", "Colación", "Cena"].map((name) => ({ name, text: "" }));
+export const blankMeals = () => ["Desayuno", "Colación", "Comida", "Colación", "Cena"].map((name) => blankMeal({ name }));
 export const newDietTab = (o = {}) => ({ id: newId(), name: "Nuevo protocolo", type: "custom", meals: [], notes: "", target: {}, ...o });
 export const newSession = (o = {}) => ({ id: newId(), name: "Nueva sesión", type: "entreno", muscles: "", items: [], cardio: "", notes: "", ...o });
 export const emptyGuides = () => Object.fromEntries(Object.keys(GUIDES).map((k) => [k, ""]));
@@ -88,19 +91,28 @@ const itemsOf = (t) => (Array.isArray(t?.items) ? t.items.map((x) => ({ ...blank
 export const itemsText = (s) => s.items.map(formatExercise).join("\n");
 export const textToItems = (text) => rows(text).map(parseExercise);
 export const exercisesOf = (s) => s.items.filter((x) => !x.heading);
-const mealList = (l) => (Array.isArray(l) ? l : []).map((m) => ({ name: str(m?.name), text: str(m?.text) }));
+const mealList = normalizeMeals;
+const tolOf = (d) => (d?.tolerance !== "" && d?.tolerance != null && Number(d.tolerance) >= 0 && Number(d.tolerance) <= 50 ? Number(d.tolerance) : DEFAULT_TOLERANCE);
+const dietMeta = (d) => ({ tolerance: tolOf(d), version: Number(d?.version) || 0 });
 
+// Metas numéricas; si solo hay texto (planes anteriores: "2,000 kcal", "P 150 g · C 200 g") se leen de ahí
+function targetOf(t) {
+  const tg = { ...(t?.target || {}) };
+  if (!(Number(tg.kcal) > 0) && t?.calories) tg.kcal = parseKcal(t.calories);
+  if (t?.macros && ["p", "c", "f"].every((k) => !(Number(tg[k]) > 0))) Object.assign(tg, Object.fromEntries(Object.entries(parseMacroText(t.macros)).filter(([, v]) => v > 0)));
+  return tg;
+}
 export function normalizeDiet(d) {
   if (Array.isArray(d?.tabs) && d.tabs.length) {
-    const tabs = d.tabs.map((t) => ({ ...newDietTab(), ...t, meals: mealList(t.meals), notes: str(t.notes), target: t.target || {} }));
-    return { tabs, week: cleanWeek(d.week, tabs), notes: str(d.notes) };
+    const tabs = d.tabs.map((t) => ({ ...newDietTab(), ...t, meals: mealList(t.meals), notes: str(t.notes), target: targetOf(t) }));
+    return { tabs, week: cleanWeek(d.week, tabs), notes: str(d.notes), ...dietMeta(d) };
   }
   const meals = mealList(d?.meals);
   const has = meals.some((m) => m.text.trim()) || d?.calories || d?.macros || Object.values(d?.target || {}).some(Boolean);
-  if (!has) return { tabs: [], week: emptyWeek(), notes: str(d?.notes) };
+  if (!has) return { tabs: [], week: emptyWeek(), notes: str(d?.notes), ...dietMeta(d) };
   // Plan de la versión anterior: un solo protocolo para toda la semana
-  const t = newDietTab({ id: "base", name: "Plan diario", meals, target: d.target || {}, calories: str(d.calories), macros: str(d.macros) });
-  return { tabs: [t], week: Object.fromEntries(DAYS_ORDER.map((k) => [k, "base"])), notes: str(d.notes) };
+  const t = newDietTab({ id: "base", name: "Plan diario", meals, target: targetOf(d), calories: str(d.calories), macros: str(d.macros) });
+  return { tabs: [t], week: Object.fromEntries(DAYS_ORDER.map((k) => [k, "base"])), notes: str(d.notes), ...dietMeta(d) };
 }
 
 export function normalizeRoutine(d) {
@@ -138,12 +150,12 @@ export function toDietDoc(data) {
   const tabs = data.tabs.map((t) => {
     const target = cleanTarget(t.target), tx = targetText(target);
     return { id: t.id, name: str(t.name).trim().slice(0, 80) || "Protocolo", type: DIET_TYPES[t.type] ? t.type : "custom",
-      meals: t.meals.filter((m) => m.name.trim() || m.text.trim()).map((m, i) => ({ name: m.name.trim() || `Comida ${i + 1}`, text: m.text.trim() })),
+      meals: t.meals.filter((m) => str(m.name).trim() || str(m.text).trim() || m.options?.some((o) => o.name || o.desc || o.ingredients?.length)).slice(0, MAX_MEALS).map(toMealDoc),
       notes: str(t.notes).trim(), target, calories: tx.calories || str(t.calories), macros: tx.macros || str(t.macros) };
   });
   const week = cleanWeek(data.week, tabs);
   const main = tabs.find((t) => DAYS_ORDER.some((k) => week[k] === t.id)) || tabs[0];
-  return { tabs, week, notes: str(data.notes).trim(), meals: main?.meals || [], target: main?.target || cleanTarget(), calories: main?.calories || "", macros: main?.macros || "" };
+  return { schema: 2, tolerance: tolOf(data), tabs, week, notes: str(data.notes).trim(), meals: main?.meals || [], target: main?.target || cleanTarget(), calories: main?.calories || "", macros: main?.macros || "" };
 }
 /** Texto completo de una sesión (ejercicios + cardio + indicaciones) */
 export const sessionText = (s) => [isRest(s) && !s.items.length ? s.name : "", itemsText(s), s.cardio.trim() && `Cardio: ${s.cardio.trim()}`, s.notes.trim() && `Nota: ${s.notes.trim()}`].filter(Boolean).join("\n");
@@ -166,6 +178,7 @@ export function mergePlan(data, other, { useWeek = false } = {}) {
   if (useWeek) DAYS_ORDER.forEach((k) => { if (other.week?.[k]) week[k] = ids[other.week[k]]; });
   const join = (a, b) => [a, b].filter((x, i, l) => str(x).trim() && l.indexOf(x) === i).join("\n");
   const out = { tabs: [...data.tabs, ...add], week, notes: join(data.notes, other.notes) };
+  if ("tolerance" in data) { out.tolerance = data.tolerance; out.version = data.version; }
   if (data.guides || other.guides) { out.name = str(data.name) || str(other.name); out.guides = Object.fromEntries(Object.keys(GUIDES).map((k) => [k, join(data.guides?.[k], other.guides?.[k])])); }
   return out;
 }

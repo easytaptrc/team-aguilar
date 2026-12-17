@@ -84,6 +84,39 @@ Diseño completo en `docs/DISENO-v2.md`. Resumen:
 - **Reportes** de coaching online (ingresos por nuevas/renovaciones/servicio, tasas de renovación, retención y abandono; filtros por periodo, servicio y coach).
 - **Se quitaron:** reservas, pases, chat interno, check-in con QR, asistencias y opciones de gimnasio. WhatsApp es el canal.
 
+## Nutrición 2.0 (diciembre 2026)
+**Atleta (Mi nutrición):** «Mi día» con tablero (meta del coach, lo planeado y lo registrado por separado; ver una opción no cuenta como comerla),
+tarjetas de comida con selector de opciones, ingredientes con cantidades y unidades, preparación y notas; «Marcar como completada»
+guarda una copia de lo que comió (no cambia si el coach edita después), se puede desmarcar o corregir con confirmación.
+Puede consultar los otros tipos de día (entrenamiento / descanso activo / descanso total) sin alterar su registro.
+«Semana» para planear qué opción comerá cada día, «Súper» (lista de compras por rango, suma unidades compatibles, crudo/cocido aparte,
+categorías, marcar comprado, copiar y compartir) y «Favoritos».
+**Coach:** editor de comidas con «Agregar comida», «Agregar opción», «Duplicar opción», «Agregar ingrediente», fotos, metas por tipo de día,
+«Previsualizar programa», herramienta de equivalencia (tolerancia 5 % por defecto, solo avisa) y «Restaurar versión anterior».
+Pestaña **Adherencia** por atleta: comidas programadas vs. completadas, % diario/semanal/mensual, menús más elegidos, calorías y macros
+promedio, tendencia y filtros por fechas y tipo de día. «Sin registro» no se cuenta como «no comió».
+**Tipo de día automático:** si el coach no asignó nutrición a un día, se usa el protocolo del mismo tipo que la sesión de entrenamiento de ese día.
+
+**Datos:** `members/{id}/plan/diet` (schema 2, `version`, `publishedAt`), `plan/diet_prev` (versión anterior, para restaurar),
+`plan/diet_source` (texto original importado), `foodlog/{fecha}` con `sel` (opción planeada), `meals` (copia de lo completado) y `done`,
+`prefs/nutrition` (favoritos y lista del súper), `mealphotos/{id}` (fotos comprimidas). Los planes en el formato anterior siguen funcionando.
+
+**Migración de planes anteriores** (opcional; conserva el original): Respaldos → «Planes de nutrición: formato con opciones».
+1) *Revisar (simulación)* no cambia nada. 2) *Descargar respaldo de los planes* (obligatorio). 3) *Migrar*, escribiendo MIGRAR.
+El original queda en `plan/diet_prev`; se puede volver a él desde el editor con «Restaurar versión anterior». Correrla dos veces no cambia nada.
+
+**Importación inteligente (IA)** — opcional. Función `nutritionImport` (functions/nutrition-ai.js, modelo Claude Opus 5.5). La clave vive solo en el servidor:
+```
+firebase functions:secrets:set ANTHROPIC_API_KEY --project ssas-pos --account easytaptrc@gmail.com
+firebase deploy --only functions:nutritionImport --project ssas-pos --account easytaptrc@gmail.com
+```
+Solo staff (director o coach), máximo 40 lecturas por persona al día y 60,000 caracteres por texto. Si la función no está publicada,
+el importador solo muestra «Lectura automática (sin costo)». Requiere plan Blaze (de pago por uso) y saldo en la cuenta de la API.
+
+**Publicar los cambios:** el sitio se publica con commit + push a `main`. Las reglas aparte:
+`firebase deploy --only firestore:rules --project ssas-pos --account easytaptrc@gmail.com`.
+Volver atrás: reglas anteriores en `respaldo-firebase/firestore.rules.antes-nutricion-v2-20261217`; sitio con `git revert` del commit.
+
 ## Lo nuevo de Team Aguilar (versión 1)
 
 ### Para el socio (Team)
@@ -132,12 +165,13 @@ En iPhone las notificaciones requieren instalar la app en la pantalla de inicio 
 ## Pruebas automáticas
 ```
 firebase emulators:start --only auth,firestore --project ssas-pos
-cd pruebas && npm install && node reglas.test.mjs     (232 pruebas de seguridad)
+cd pruebas && npm install && node reglas.test.mjs     (262 pruebas de seguridad)
+node pruebas/nutricion.test.mjs                        (nutrición 2.0: opciones, registro, súper, adherencia, migración, IA)
 node pruebas/planes.test.mjs                           (lector de planes, protocolos y semana)
 node pruebas/entrenamiento.test.mjs                    (importar programas de entrenamiento: formatos, campos, avisos)
 node pruebas/imports.mjs                               (revisa que todos los módulos importen bien)
 ```
-Para probar la app sin tocar datos reales: con los emuladores encendidos abre `http://localhost:5180/?emu=1`.
+Para probar la app sin tocar datos reales: con los emuladores encendidos corre `node pruebas/semilla-emulador.mjs` (atletas y coach ficticios) y abre `http://localhost:5180/?emu=1`.
 
 ## Diseño
 - Estética espacial minimalista: campo de estrellas que titila, horizonte terrestre luminoso, solo negro, blancos y grises.

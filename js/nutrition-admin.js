@@ -7,6 +7,7 @@ import {
   parseTargets, sumItems, adherence, adherenceClass, ringHTML, macroBarsHTML, mealsHTML, weekBarsHTML, goalFactor, macroSplit, foodlogRef, todayKey,
 } from "./nutrition.js";
 import { dietForDay, dayKeyOf } from "./plan-model.js";
+import { mealDone, fmtNum } from "./nutri-model.js";
 
 export { parseTargets };
 // Suma días con el calendario (no con milisegundos): no se salta ni repite días en cambios de horario
@@ -15,7 +16,7 @@ const addDays = (k, n) => { const d = parseYmd(k); d.setDate(d.getDate() + n); r
 export function planCompliance(log, mealsInPlan = 0) {
   const total = Number(log?.mealsTotal) || Number(mealsInPlan) || 0;
   if (!total) return null;
-  const done = Object.values(log?.done || {}).filter(Boolean).length;
+  const done = Object.values(log?.done || {}).filter((v) => v === true).length;
   return Math.min(100, Math.round((done / total) * 100));
 }
 const compClass = (p) => (p == null ? "" : p >= 80 ? "ok" : p >= 50 ? "warn" : "err");
@@ -121,7 +122,8 @@ export async function coachDiarioTab(c, S, m) {
     const tot = sumItems(v.items), proto = on(k), planMeals = proto?.meals || [], tgt = tgtOn(k);
     view.innerHTML = `<div class="row between wrap gap"><h3 class="h3">${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</h3><span class="muted small">${v.updatedAt ? `Actualizado ${timeAgo(v.updatedAt)}` : ""}</span></div>
       ${planMeals.length ? `<div class="plan-check mt-s"><b class="small">${esc(proto.name)} · ${planCompliance(v, planMeals.length) ?? 0} %</b>
-        ${planMeals.map((x, i) => `<div class="pc-row ${v.done?.[i] ? "on" : ""}">${icon(v.done?.[i] ? "check" : "x")}<span>${esc(x.name || `Comida ${i + 1}`)}</span></div>`).join("")}</div>` : ""}
+        ${planMeals.map((x, i) => { const ok = mealDone(v, x, i), r = v.meals?.[x.id];
+          return `<div class="pc-row ${ok ? "on" : ""}">${icon(ok ? "check" : "x")}<span class="grow">${esc(x.name || `Comida ${i + 1}`)}${r?.n ? ` <small class="muted">· ${esc(r.n)}</small>` : ""}</span>${r?.k != null ? `<small class="muted">${fmtNum(r.k)} kcal</small>` : ""}</div>`; }).join("")}</div>` : ""}
       ${tot.kcal ? `<p class="small muted mt-s">Además registró alimentos fuera del plan:</p>` : ""}
       <div class="macro-hero compact">${ringHTML(tot, tgt, { size: 140 })}<div class="macro-side">${macroBarsHTML(tot, tgt)}
         <p class="small muted">${icon("drop")} Agua: <b>${((Number(v.water) || 0) / 1000).toFixed(2).replace(/\.?0+$/, "")} L</b>${tgt?.water ? ` de ${tgt.water} L` : ""}</p></div></div>
@@ -175,7 +177,7 @@ async function diariosSection(el, S) {
     const proto = dietForDay(plan, dayKeyOf(S.dDate)), meals = (proto?.meals || []).length;
     const tot = sumItems(log?.items), tgt = parseTargets(proto);
     const comp = planCompliance(log, meals);
-    const marked = Object.values(log?.done || {}).filter(Boolean).length;
+    const marked = Object.values(log?.done || {}).filter((v) => v === true).length;
     return { m, log, tgt, tot, comp, marked, meals, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
   }));
   const body = $("[data-dbody]", el); if (!body || S.dDate !== want || !body.isConnected) return;

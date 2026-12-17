@@ -15,11 +15,11 @@ import {
 } from "../metrics.js";
 import { exportPlan } from "../docs.js";
 import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, dayKeyOf } from "../plan-model.js";
-import { sessionHTML, bindSession, notesHTML, protocolKind, weekStripHTML, bindWeekStrip, musclesHTML, guidesHTML } from "../plan-view.js";
+import { sessionHTML, bindSession, notesHTML, weekStripHTML, bindWeekStrip, musclesHTML, guidesHTML } from "../plan-view.js";
 import { mountPdfViewer } from "../pdfplan.js";
 import { GROUPS, byGroup, imgOf, groupVideoHTML, bindVideos, exerciseCardHTML, bindExerciseButtons, matchExercise } from "../exercises.js";
 import { maybePromptNotifications, enableNotifications } from "../reminders.js";
-import { mountMacros, mountHoy, mountHoyCard, parseTargets, planMeals, todayKey } from "../nutrition.js";
+import { mountMacros, mountHoy, mountHoyCard, todayKey } from "../nutrition.js";
 import { mountClientChecks, checkStatus, checkStatusChip, coachWaHTML } from "../checks.js";
 
 const TABS = [
@@ -160,35 +160,23 @@ const SECTIONS = {
     $$(".photo img, .ba img", C).forEach((img) => (img.onclick = () => modal(`<img class="photo-full" src="${esc(img.src)}" alt="">`, { wide: true })));
   },
 
+  // Nutrición por menús: mi día (opciones por comida y registro), semana, lista de supermercado y favoritos.
+  // #/app/dieta/semana · /super · /favoritos · /AAAA-MM-DD · /lunes…
   async dieta(el, S) {
     el.innerHTML = `${back("Mi nutrición")}<div data-c>${spinner}</div>`;
     const d = (await getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null))?.data();
     const C = $("[data-c]", el); if (!C) return;
-    const n = normalizeDiet(d), today = dayKeyOf(todayKey());
-    const pdf = d?.pdf ? `<div class="card reveal mb-s" data-pdfview></div>` : "";
-    if (!n.tabs.length) C.innerHTML = pdf || `<div class="card center reveal"><p class="muted">Tu coach aún no asigna tu nutrición.</p><div class="mt-s">${wa(S, { label: "Escribir a mi coach", text: "¿Me ayudas con mi dieta?" })}</div></div>`;
-    else {
-      C.innerHTML = `${n.tabs.length > 1 ? `<div data-strip></div>` : ""}<div data-day-body></div>
-        ${n.notes.trim() ? `<div class="card reveal mt">${notesHTML("Indicaciones generales", n.notes)}</div>` : ""}
-        <div class="btn-row mt reveal"><button class="btn btn-ghost" data-pdf>${icon("download")} Descargar PDF</button><button class="btn btn-ghost" data-xlsx>${icon("download")} Excel</button></div>
-        <p class="muted small center mt">Actualizado ${fmtDateTime(d.updatedAt)}</p>${pdf}`;
-      const pick = (k) => {
-        const strip = $("[data-strip]", C); if (strip) { strip.innerHTML = weekStripHTML(n, k, today); bindWeekStrip(strip, pick); }
-        const t = n.tabs.find((x) => x.id === n.week[k]), box = $("[data-day-body]", C);
-        if (!t) { box.innerHTML = `<div class="card center"><b>${DAY_LABEL[k]}</b><p class="muted mt-s">Tu coach no asignó nutrición para este día.</p></div>`; return; }
-        const tg = parseTargets(t), meals = planMeals(t), kind = protocolKind(t);
-        box.innerHTML = `${n.tabs.length > 1 ? `<div class="pv-title"><small>${DAY_LABEL[k]}${k === today ? " · hoy" : ""}${kind ? ` · ${esc(kind)}` : ""}</small><h3 class="h3">${esc(t.name)}</h3></div>` : ""}
-          ${tg ? `<div class="targets"><div class="tg k"><b>${tg.kcal.toLocaleString("es-MX")}</b><small>kcal</small></div>${[["p", "Proteína", "g"], ["c", "Carbs", "g"], ["f", "Grasa", "g"], ["water", "Agua", "L"]].map(([x, l, u]) => (tg[x] ? `<div class="tg ${x[0]}"><b>${tg[x]} ${u}</b><small>${l}</small></div>` : "")).join("")}</div>`
-            : t.calories || t.macros ? `<div class="stats3">${t.calories ? `<div class="stat"><small>Calorías</small><b>${esc(t.calories)}</b></div>` : ""}${t.macros ? `<div class="stat wide"><small>Macros</small><b>${esc(t.macros)}</b></div>` : ""}</div>` : ""}
-          ${k === today && meals.length ? `<a href="#/app/hoy" class="card link-card accent">${icon("check")}<span class="grow"><b>Marca tus comidas de hoy</b><small>Lleva tu cumplimiento del día y de la semana</small></span>${icon("chevron")}</a>` : ""}
-          <div class="stack">${meals.map((m) => `<div class="card meal"><div class="meal-ic">${icon("apple")}</div><div class="grow"><h4>${esc(m.name)}</h4><p class="pre">${esc(m.text)}</p></div></div>`).join("")}
-          ${t.notes.trim() ? `<div class="card">${notesHTML("Indicaciones de tu coach", t.notes)}</div>` : ""}</div>`;
-      };
-      pick(DAYS_ORDER.includes(S.arg) ? S.arg : today);
-      $("[data-pdf]", C).onclick = () => exportPlan("pdf", "diet", d, S.member);
-      $("[data-xlsx]", C).onclick = () => exportPlan("xlsx", "diet", d, S.member);
-    }
-    if (d?.pdf) mountPdfViewer($("[data-pdfview]", C), { memberId: S.id, kind: "diet", meta: d.pdf, title: "dieta" });
+    const has = normalizeDiet(d).tabs.length;
+    const exportBtns = has ? `<div class="btn-row mt reveal"><button class="btn btn-ghost" data-pdf>${icon("download")} Descargar PDF</button><button class="btn btn-ghost" data-xlsx>${icon("download")} Excel</button></div>
+      <p class="muted small center mt">Actualizado ${fmtDateTime(d.updatedAt)}</p>` : "";
+    const pdfBox = d?.pdf ? `<div class="card reveal mt" data-pdfview></div>` : "";
+    if (!has && !d?.pdf) { C.innerHTML = `<div class="card center reveal"><p class="muted">Tu coach aún no asigna tu nutrición.</p><div class="mt-s">${wa(S, { label: "Escribir a mi coach", text: "¿Me ayudas con mi dieta?" })}</div></div>`; return; }
+    const { mountNutrition } = await import("../nutri-app.js");
+    const stop = await mountNutrition(C, S, "", S.arg, { exportBtns, pdfBox });
+    keepUnsub(S, "dieta", stop);
+    $("[data-pdf]", C)?.addEventListener("click", () => exportPlan("pdf", "diet", d, S.member));
+    $("[data-xlsx]", C)?.addEventListener("click", () => exportPlan("xlsx", "diet", d, S.member));
+    if (d?.pdf && $("[data-pdfview]", C)) mountPdfViewer($("[data-pdfview]", C), { memberId: S.id, kind: "diet", meta: d.pdf, title: "dieta" });
   },
 
   async rutina(el, S) {
