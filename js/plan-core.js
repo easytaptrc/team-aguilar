@@ -2,9 +2,9 @@
 // Lo usan el programa de cada cliente (plan-editor.js) y las plantillas (templates.js). No guarda nada: solo edita `data`.
 import { $, $$, esc, icon, toast, confirmDialog } from "./ui.js";
 import {
-  DAYS_ORDER, DAY_LABEL, DAY_SHORT, DIET_TYPES, SESSION_TYPES, MAX_TABS, MAX_MEALS, newId, newDietTab, newSession, blankMeals, unassignedDays, suggestDietWeek, isRest, rows,
+  DAYS_ORDER, DAY_LABEL, DAY_SHORT, DIET_TYPES, SESSION_TYPES, GUIDES, MAX_TABS, MAX_MEALS, newId, newDietTab, newSession, blankMeals, blankExercise, unassignedDays, suggestDietWeek, isRest, exercisesOf, itemsText, textToItems,
 } from "./plan-model.js";
-import { mealsToText, textToMeals, parseExercise, formatExercise } from "./plan-parser.js";
+import { mealsToText, textToMeals } from "./plan-parser.js";
 
 const TX = {
   diet: { one: "protocolo", add: "Nuevo protocolo", a: "Comidas", types: DIET_TYPES, presets: [["entreno", "Días de entrenamiento"], ["activo", "Descanso activo"], ["descanso", "Descanso total"], ["alto", "Alto en carbohidratos"], ["medio", "Medio en carbohidratos"], ["bajo", "Bajo en carbohidratos"], ["custom", "Personalizado"]] },
@@ -24,21 +24,29 @@ const tplOf = (kind, type, name) => (kind === "diet" ? newDietTab({ type, name, 
  */
 export function planCore(host, { kind, data, single = false, getRoutine = null, onChange = () => {} }) {
   const T = TX[kind], isDiet = kind === "diet";
-  const ui = { sel: data.tabs[0]?.id || null, mode: "rows", adding: false };
+  const ui = { sel: data.tabs[0]?.id || null, mode: "rows", adding: false, topics: new Set() };
   const cur = () => data.tabs.find((t) => t.id === ui.sel) || data.tabs[0] || null;
   const change = () => { onChange(); paintWeek(); };
 
   function draw() {
     const t = cur(); ui.sel = t?.id || null;
     host.innerHTML = `
-      ${single ? "" : `<div class="pc-week" data-week></div>
+      ${single ? "" : `${isDiet ? "" : `<label class="field mb-s"><span>Nombre del programa <em>(opcional)</em></span><input class="inp" data-pname maxlength="120" value="${esc(data.name)}" placeholder="Hipertrofia 5 días"></label>`}<div class="pc-week" data-week></div>
       <div class="pc-tabs"><div class="seg scroll" role="tablist">${data.tabs.map((x) => `<button type="button" role="tab" aria-selected="${x.id === ui.sel}" data-tabid="${esc(x.id)}" class="${x.id === ui.sel ? "on" : ""}">${esc(x.name || "Sin nombre")}</button>`).join("")}
         <button type="button" data-addtab aria-expanded="${ui.adding}">${icon("plus")} ${T.add}</button></div></div>
       ${ui.adding || !data.tabs.length ? `<div class="pc-presets">${T.presets.map(([k, l]) => `<button type="button" class="dchip" data-preset="${k}">${l}</button>`).join("")}</div>` : ""}`}
       ${t ? tabHTML(t) : ""}
-      ${single ? "" : `<label class="field mt-s"><span>Indicaciones generales <em>(aplican a toda la semana)</em></span><textarea class="inp" rows="3" data-gnotes placeholder="${isDiet ? "3 L de agua al día, sal al gusto…" : "Calienta 10 min antes de cada sesión…"}">${esc(data.notes)}</textarea></label>`}`;
+      ${single || isDiet ? "" : guidesHTML()}
+      ${single ? "" : `<label class="field mt-s"><span>${isDiet ? "Indicaciones generales" : "Otras indicaciones generales"} <em>(aplican a toda la semana)</em></span><textarea class="inp" rows="3" data-gnotes placeholder="${isDiet ? "3 L de agua al día, sal al gusto…" : "Calienta 10 min antes de cada sesión…"}">${esc(data.notes)}</textarea></label>`}`;
     bind(t);
     paintWeek();
+  }
+
+  /** Indicaciones del programa por tema: se ven los temas con contenido; los demás se agregan con un toque */
+  function guidesHTML() {
+    const on = (k) => (data.guides[k] || "").trim() || ui.topics.has(k), off = Object.entries(GUIDES).filter(([k]) => !on(k));
+    return `<h4 class="sub-h mt">Indicaciones del programa</h4>${Object.entries(GUIDES).filter(([k]) => on(k)).map(([k, l]) => `<label class="field mt-s"><span>${l}</span><textarea class="inp" rows="${Math.min(8, Math.max(2, (data.guides[k] || "").split("\n").length))}" data-guide="${k}">${esc(data.guides[k])}</textarea></label>`).join("")}
+      ${off.length ? `<div class="pc-presets mt-s">${off.map(([k, l]) => `<button type="button" class="dchip" data-topic="${k}">${icon("plus")} ${l}</button>`).join("")}</div>` : ""}`;
   }
 
   function tabHTML(t) {
@@ -52,8 +60,8 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
           <button type="button" class="icon-btn sm danger" data-del aria-label="Eliminar ${T.one}">${icon("trash")}</button></div>`}</div>
       <div class="pc-meta"><label class="field"><span>Tipo</span><select class="inp" data-type>${Object.entries(T.types).map(([k, l]) => `<option value="${k}" ${t.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         ${single ? "" : `<div class="field"><span>Días de la semana</span><div class="pc-days">${DAYS_ORDER.map((k) => `<button type="button" data-day="${k}" aria-pressed="${data.week[k] === t.id}" aria-label="${DAY_LABEL[k]}" class="${data.week[k] === t.id ? "on" : ""}">${DAY_SHORT[k]}</button>`).join("")}</div></div>`}</div>
-      ${isDiet ? targetHTML(t) : ""}
-      ${!isDiet && t.type === "descanso" && !t.text.trim() ? `<p class="muted small">Día de descanso total: el cliente verá que hoy descansa. Puedes dejarle indicaciones abajo.</p>` : `
+      ${isDiet ? targetHTML(t) : t.type === "entreno" ? `<label class="field mt-s"><span>Grupos musculares</span><input class="inp" data-muscles maxlength="120" value="${esc(t.muscles)}" placeholder="Pecho, tríceps"></label>` : ""}
+      ${!isDiet && t.type === "descanso" && !t.items.length ? `<p class="muted small">Día de descanso total: el cliente verá que hoy descansa. Puedes dejarle indicaciones abajo.</p>` : `
       <div class="row between wrap gap mt-s"><div class="seg"><button type="button" data-mode="rows" class="${ui.mode === "rows" ? "on" : ""}">${T.a}</button><button type="button" data-mode="text" class="${ui.mode === "text" ? "on" : ""}">Texto</button></div>
         <span class="muted small" data-count></span></div>
       <div data-body class="mt-s"></div>`}
@@ -91,10 +99,14 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
       data.tabs.push(n); ui.sel = n.id; ui.adding = false; onChange(); draw(); $("[data-name]", host)?.select();
     }));
     const g = $("[data-gnotes]", host); if (g) g.oninput = () => { data.notes = g.value; change(); };
+    const pn = $("[data-pname]", host); if (pn) pn.oninput = () => { data.name = pn.value; change(); };
+    $$("[data-guide]", host).forEach((x) => (x.oninput = () => { data.guides[x.dataset.guide] = x.value; change(); }));
+    $$("[data-topic]", host).forEach((b) => (b.onclick = () => { ui.topics.add(b.dataset.topic); draw(); $(`[data-guide="${b.dataset.topic}"]`, host)?.focus(); }));
     if (!t) return;
     const on = (sel, fn, ev = "oninput") => { const x = $(sel, host); if (x) x[ev] = () => fn(x); };
     on("[data-name]", (x) => { t.name = x.value; const b = $$("[data-tabid]", host).find((y) => y.dataset.tabid === t.id); if (b) b.textContent = x.value || "Sin nombre"; change(); });
     on("[data-type]", (x) => { t.type = x.value; onChange(); draw(); }, "onchange");
+    on("[data-muscles]", (x) => { t.muscles = x.value; change(); });
     on("[data-cardio]", (x) => { t.cardio = x.value; change(); });
     on("[data-tnotes]", (x) => { t.notes = x.value; change(); });
     $$("[data-day]", host).forEach((b) => (b.onclick = () => {
@@ -128,13 +140,13 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
     const body = $("[data-body]", host); if (body) (ui.mode === "text" ? textMode : isDiet ? mealRows : exRows)(body, t);
   }
 
-  const count = (t) => { const c = $("[data-count]", host); if (c) c.textContent = isDiet ? `${t.meals.filter((m) => m.text.trim()).length} comida(s)` : `${rows(t.text).filter((l) => !parseExercise(l).heading).length} ejercicio(s)`; };
+  const count = (t) => { const c = $("[data-count]", host); if (c) c.textContent = isDiet ? `${t.meals.filter((m) => m.text.trim()).length} comida(s)` : plural(exercisesOf(t).length, "ejercicio"); };
 
   function textMode(body, t) {
-    body.innerHTML = `<textarea class="inp mono-sm" rows="14" data-text placeholder="${esc(PLACEHOLDER[kind])}" aria-label="Texto completo">${esc(isDiet ? (t.meals.some((m) => m.text.trim()) ? mealsToText(t.meals.filter((m) => m.name.trim() || m.text.trim())) : "") : t.text)}</textarea>
-      <p class="tiny muted mt-s">${isDiet ? "Pega o escribe todo. Cada comida empieza con su nombre (Desayuno, Comida 1, Cena…); para un nombre distinto usa <b># Nombre</b>." : "Un ejercicio por renglón. Un renglón que termina en «:» se ve como subtítulo."}</p>`;
+    body.innerHTML = `<textarea class="inp mono-sm" rows="14" data-text placeholder="${esc(PLACEHOLDER[kind])}" aria-label="Texto completo">${esc(isDiet ? (t.meals.some((m) => m.text.trim()) ? mealsToText(t.meals.filter((m) => m.name.trim() || m.text.trim())) : "") : itemsText(t))}</textarea>
+      <p class="tiny muted mt-s">${isDiet ? "Pega o escribe todo. Cada comida empieza con su nombre (Desayuno, Comida 1, Cena…); para un nombre distinto usa <b># Nombre</b>." : "Un ejercicio por renglón, por ejemplo «Press banca | 4 x 8-10 | Descanso: 90 s | Técnica: RIR 2 | Nota: …». Un renglón que termina en «:» se ve como subtítulo."}</p>`;
     const ta = $("[data-text]", body);
-    ta.oninput = () => { if (isDiet) t.meals = textToMeals(ta.value); else t.text = ta.value; count(t); change(); };
+    ta.oninput = () => { if (isDiet) t.meals = textToMeals(ta.value); else t.items = textToItems(ta.value); count(t); change(); };
     count(t);
   }
 
@@ -160,22 +172,21 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
   }
 
   function exRows(body, t) {
-    const list = rows(t.text);
-    const commit = () => { t.text = list.filter(Boolean).join("\n"); count(t); change(); };
-    const redraw = () => exRows(body, t);
-    const F = [["sets", "Series", "4"], ["reps", "Reps", "8-10"], ["rest", "Descanso", "90 s"], ["tech", "Técnica", "Drop set"], ["note", "Nota", "Peso, tempo…"]];
-    body.innerHTML = `${list.map((l, i) => { const e = parseExercise(l); return `<div class="ex-edit ${e.heading ? "head" : ""}" data-row="${i}">
-        <div class="row gap-s"><input class="inp grow" data-f="name" value="${esc(e.name)}" aria-label="${e.heading ? "Subtítulo" : "Ejercicio"}">${moveBtns(i, list.length)}</div>
-        ${e.heading ? "" : `<div class="ex-fields">${F.map(([k, lb, ph]) => `<label class="f-${k}"><small>${lb}</small><input class="inp" data-f="${k}" value="${esc(e[k])}" placeholder="${ph}"></label>`).join("")}</div>`}</div>`; }).join("")
+    const list = t.items, others = data.tabs.filter((x) => x !== t && x.type !== "descanso");
+    const commit = () => { count(t); change(); }, redraw = () => exRows(body, t);
+    const F = [["sets", "Series", "—"], ["reps", "Reps", "—"], ["rest", "Descanso", "—"], ["tech", "Técnica", "—"], ["note", "Notas", "—"]];
+    const miss = (e, k) => (k === "sets" || k === "reps") && !e[k].trim();
+    body.innerHTML = `${list.map((e, i) => `<div class="ex-edit ${e.heading ? "head" : ""}" data-row="${i}">
+        <div class="ex-top"><input class="inp" data-f="name" value="${esc(e.name)}" placeholder="${e.heading ? "Subtítulo" : "Nombre del ejercicio"}" aria-label="${e.heading ? "Subtítulo" : "Ejercicio"}"><div class="row gap-s">${single || !others.length ? "" : `<label class="icon-btn sm ex-to" title="Pasar a otra sesión">${icon("logout")}<select data-to="${i}" aria-label="Pasar a otra sesión"><option value="">Pasar a…</option>${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select></label>`}${moveBtns(i, list.length)}</div></div>
+        ${e.heading ? "" : `<div class="ex-fields">${F.map(([k, lb, ph]) => `<label class="f-${k}"><small>${lb}</small><input class="inp ${miss(e, k) ? "miss" : ""}" data-f="${k}" value="${esc(e[k])}" placeholder="${ph}"></label>`).join("")}</div>`}</div>`).join("")
       || `<p class="muted small">Agrega ejercicios uno por uno, o cambia a «Texto» para pegar la sesión completa.</p>`}
-      <div class="row gap-s wrap mt-s"><button type="button" class="btn btn-ghost sm" data-add>${icon("plus")} Ejercicio</button><button type="button" class="btn btn-ghost sm" data-lib>${icon("dumbbell")} De la biblioteca</button></div>`;
-    $$("[data-row]", body).forEach((r) => {
-      const i = +r.dataset.row, e = parseExercise(list[i]);
-      $$("[data-f]", r).forEach((x) => (x.oninput = () => { e[x.dataset.f] = x.value; if (!e.name.trim() && !e.heading) return; list[i] = formatExercise(e); commit(); }));
-    });
-    const add = (l) => { list.push(l); commit(); redraw(); const x = $$("[data-row]", body).at(-1); $("[data-f]", x)?.select(); };
-    $("[data-add]", body).onclick = () => add("Nuevo ejercicio 3x12");
-    $("[data-lib]", body).onclick = async () => { const { pickExercise } = await import("./exercises.js"); const e = await pickExercise(); if (e) add(`${e.name} 3x12`); };
+      <div class="row gap-s wrap mt-s"><button type="button" class="btn btn-ghost sm" data-add>${icon("plus")} Ejercicio</button><button type="button" class="btn btn-ghost sm" data-lib>${icon("dumbbell")} De la biblioteca</button><button type="button" class="btn btn-ghost sm" data-addsub>${icon("plus")} Subtítulo</button></div>`;
+    $$("[data-row]", body).forEach((r) => { const e = list[+r.dataset.row]; $$("[data-f]", r).forEach((x) => (x.oninput = () => { e[x.dataset.f] = x.value; if (x.dataset.f === "sets" || x.dataset.f === "reps") x.classList.toggle("miss", miss(e, x.dataset.f)); commit(); })); });
+    $$("[data-to]", body).forEach((x) => (x.onchange = () => { const o = data.tabs.find((y) => y.id === x.value); if (!o) return; o.items.push(...list.splice(+x.dataset.to, 1)); toast(`Pasó a «${o.name}»`); commit(); redraw(); }));
+    const add = (e) => { list.push(e); commit(); redraw(); const x = $$("[data-row]", body).at(-1); (e.name && !e.heading ? $('[data-f="sets"]', x) : $("[data-f]", x))?.focus(); };
+    $("[data-add]", body).onclick = () => add(blankExercise());
+    $("[data-addsub]", body).onclick = () => add(blankExercise({ heading: true }));
+    $("[data-lib]", body).onclick = async () => { const { pickExercise } = await import("./exercises.js"); const e = await pickExercise(); if (e) add(blankExercise({ name: e.name })); };
     bindMove(body, list, commit, redraw); count(t);
   }
 
@@ -183,8 +194,15 @@ export function planCore(host, { kind, data, single = false, getRoutine = null, 
   return {
     draw,
     current: cur,
+    /** Abre una pestaña y, si se pide, el campo exacto de un ejercicio (lo usan los avisos) */
+    goto(id, item, field = "name") {
+      if (!data.tabs.some((t) => t.id === id)) return;
+      ui.sel = id; ui.mode = "rows"; ui.adding = false; draw();
+      const x = item === undefined ? $("[data-panel]", host) : $(`[data-row="${item}"] [data-f="${field}"]`, host);
+      x?.scrollIntoView({ block: "center", behavior: "smooth" }); if (item !== undefined) x?.focus({ preventScroll: true });
+    },
     /** Cambia todo el contenido (importar, plantilla) */
-    load(next) { data.tabs = next.tabs; data.week = next.week; data.notes = next.notes; ui.sel = data.tabs[0]?.id || null; ui.mode = "rows"; ui.adding = false; onChange(); draw(); },
+    load(next) { data.tabs = next.tabs; data.week = next.week; data.notes = next.notes; if (!isDiet) { data.name = next.name || ""; data.guides = next.guides; } ui.sel = data.tabs[0]?.id || null; ui.mode = "rows"; ui.adding = false; onChange(); draw(); },
   };
 }
 
@@ -193,6 +211,6 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 export function planSummary(kind, data) {
   return data.tabs.map((t) => ({ name: t.name, days: DAYS_ORDER.filter((k) => data.week?.[k] === t.id).map((k) => DAY_SHORT[k]),
     detail: kind === "diet" ? `${t.meals.length} comida${t.meals.length === 1 ? "" : "s"}${t.target?.kcal ? ` · ${t.target.kcal} kcal` : ""}`
-      : isRest(t) && !t.text.trim() ? (t.cardio.trim() ? "solo cardio" : "descanso") : `${plural(rows(t.text).filter((l) => !parseExercise(l).heading).length, "ejercicio")}${t.cardio ? " + cardio" : ""}` }));
+      : isRest(t) && !t.items.length ? (t.cardio.trim() ? "solo cardio" : "descanso") : `${plural(exercisesOf(t).length, "ejercicio")}${t.cardio ? " + cardio" : ""}` }));
 }
 export const summaryHTML = (kind, data) => `<ul class="pc-sum">${planSummary(kind, data).map((x) => `<li><b>${esc(x.name)}</b><small>${esc(x.detail)}${x.days.length ? ` · ${x.days.join(", ")}` : ` · <span class="txt-warn">sin día</span>`}</small></li>`).join("")}</ul>`;

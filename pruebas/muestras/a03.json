@@ -1,0 +1,117 @@
+{
+ "nota": "Una sola tabla con tabuladores, día repetido en cada fila, columna Notas, fila de cardio (no es ejercicio) y saludo inicial; sin nombre de programa ni de sesión",
+ "nombre": "",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "4",
+     "8",
+     "2 min",
+     "",
+     "Profundidad paralela"
+    ],
+    [
+     "Press de banca",
+     "4",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "45 s",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto",
+     "3",
+     "5",
+     "3 min",
+     "",
+     "Sin rebotar la barra"
+    ],
+    [
+     "Press militar",
+     "3",
+     "8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Dominadas",
+     "3",
+     "6-8",
+     "90 s",
+     "",
+     "Asistidas si es necesario"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Prensa de pierna",
+     "4",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 0
+}

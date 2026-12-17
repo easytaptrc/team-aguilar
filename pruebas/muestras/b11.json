@@ -1,0 +1,248 @@
+{
+ "nota": "Errores de dedo y sin acentos (\"Pres banca\", \"manuernas\", \"Extencion\", \"Sentadila\", \"Elevaciones laterals\"), formato \"Pres banca 4x10 desc 90s\" en una línea, \"Miercoles: descanso\", descanso con unidad pegada (\"90s\", \"2min\"), minúsculas en nombres de sesión",
+ "nombre": "Rutina hipertrofia 4 dias",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "pecho y triceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Pres banca",
+     "4",
+     "10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Pres inclinado con manuernas",
+     "3",
+     "10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Aperturas",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "8-10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Extencion de triceps en polea",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Press frances",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "espalda y biceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Jalon al pecho",
+     "4",
+     "10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Pulover",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Curl martilo",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadila",
+     "4",
+     "8",
+     "2min",
+     "",
+     ""
+    ],
+    [
+     "Prensa",
+     "4",
+     "12",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Extencion de cuadriceps",
+     "3",
+     "15",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Pantorillas de pie",
+     "4",
+     "15",
+     "45s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "hombro y abdomen",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar",
+     "4",
+     "10",
+     "90s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterals",
+     "4",
+     "15",
+     "45s",
+     "",
+     ""
+    ],
+    [
+     "Pajaros",
+     "3",
+     "15",
+     "45s",
+     "",
+     ""
+    ],
+    [
+     "Encojimientos",
+     "3",
+     "12",
+     "60s",
+     "",
+     ""
+    ],
+    [
+     "Crunch",
+     "3",
+     "20",
+     "30s",
+     "",
+     ""
+    ],
+    [
+     "Elevacion de piernas",
+     "3",
+     "15",
+     "30s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 2
+}

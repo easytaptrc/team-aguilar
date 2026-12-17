@@ -1,0 +1,165 @@
+{
+ "nota": "Técnicas avanzadas: pirámide 12-10-8-6 (sin series explícitas), tempo, dropset, rest-pause; reps por pierna/lado; ejercicios por tiempo; \"Día N – Día (Nombre)\"; viñetas con •. Técnica comparar sin distinguir mayúsculas",
+ "nombre": "Programa Intensidad Alta 🔥",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pecho/Espalda",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca",
+     "",
+     "12-10-8-6",
+     "2 min",
+     "pirámide",
+     ""
+    ],
+    [
+     "Remo T",
+     "4",
+     "10",
+     "90 s",
+     "tempo 3-0-1-0",
+     ""
+    ],
+    [
+     "Aperturas en máquina",
+     "3",
+     "12",
+     "60 s",
+     "dropset",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "2",
+     "10-15",
+     "90 s",
+     "rest-pause",
+     ""
+    ],
+    [
+     "Plancha frontal",
+     "3",
+     "45 s",
+     "30 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "",
+     "12-10-8-6",
+     "2 min",
+     "pirámide",
+     ""
+    ],
+    [
+     "Zancada búlgara",
+     "3",
+     "10 por pierna",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 s",
+     "dropset",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8",
+     "2 min",
+     "tempo 4-1-1-0",
+     ""
+    ],
+    [
+     "Pantorrilla en prensa",
+     "4",
+     "20",
+     "45 s",
+     "rest-pause",
+     ""
+    ],
+    [
+     "Puente lateral",
+     "2",
+     "30 s por lado",
+     "30 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Brazos/Hombro",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar",
+     "4",
+     "8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 s",
+     "dropset",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60 s",
+     "rest-pause",
+     ""
+    ],
+    [
+     "Fondos",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "20",
+     "45 s",
+     "tempo 2-1-2-0",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 0
+}

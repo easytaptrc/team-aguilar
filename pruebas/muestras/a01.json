@@ -1,0 +1,200 @@
+{
+ "nota": "Markdown con encabezados, negritas, lista numerada, saludo y pregunta final, descanso total, indicaciones con \"2-3 series de 10 repeticiones\"",
+ "nombre": "Plan Torso/Pierna – 4 días",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Torso A",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press militar con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "10-12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Pierna A",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral acostado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Torso B",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Dominadas asistidas",
+     "3",
+     "6-8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna B",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "3",
+     "5",
+     "3 min",
+     "",
+     ""
+    ],
+    [
+     "Zancadas caminando",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "15",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 4
+}

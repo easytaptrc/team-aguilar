@@ -1,0 +1,257 @@
+{
+ "nota": "Circuitos con título \"Circuito A – 3 rondas de:\" (series \"\" y técnica \"\"), líneas \"15 sentadillas\" / \"12 remos con mancuerna c/brazo\" / \"30 seg de plancha\" / \"flexiones – repeticiones: máximo\", superseries con título propio (A1/B1), descanso entre rondas en texto de circuito, miércoles descanso, viernes cardio HIIT sin ejercicios",
+ "nombre": "Plan Metabólico en Casa – 4 días",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Cuerpo completo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "sentadillas",
+     "",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "flexiones",
+     "",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "remos con mancuerna",
+     "",
+     "12 c/brazo",
+     "",
+     "",
+     ""
+    ],
+    [
+     "plancha",
+     "",
+     "30 seg",
+     "",
+     "",
+     ""
+    ],
+    [
+     "zancadas",
+     "",
+     "12 c/pierna",
+     "",
+     "",
+     ""
+    ],
+    [
+     "press de hombro con mancuernas",
+     "",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "burpees",
+     "",
+     "8",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Superseries",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Curl con mancuernas",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Press de pecho con mancuernas",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Crunch",
+     "3",
+     "20",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Resistencia",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "saltos de tijera",
+     "",
+     "20",
+     "",
+     "",
+     ""
+    ],
+    [
+     "sentadillas con salto",
+     "",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "flexiones diamante",
+     "",
+     "máximo",
+     "",
+     "",
+     ""
+    ],
+    [
+     "mountain climbers",
+     "",
+     "30 seg",
+     "",
+     "",
+     ""
+    ],
+    [
+     "abdominales bicicleta",
+     "",
+     "20",
+     "",
+     "",
+     ""
+    ],
+    [
+     "puente de glúteos",
+     "",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "plancha",
+     "",
+     "40 seg",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "HIIT",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Piernas finales",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "sentadillas búlgaras",
+     "",
+     "10 c/pierna",
+     "",
+     "",
+     ""
+    ],
+    [
+     "peso muerto con mancuernas",
+     "",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "puente de glúteo",
+     "",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "elevaciones de talones",
+     "",
+     "20",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 3
+}

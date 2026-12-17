@@ -1,0 +1,451 @@
+{
+ "nota": "Programa largo: 6 sesiones x 8 ejercicios = 48, listas numeradas con \"NxM (descanso)\" y \"×\", cardio al final de lunes, jueves y sábado, nombres con paréntesis, indicaciones con viñeta • (no numeradas)",
+ "nombre": "PROGRAMA DE 6 DÍAS – HIPERTROFIA AVANZADA",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pecho",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca plano",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press en máquina convergente",
+     "3",
+     "10-12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Aperturas con mancuernas",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Cruce de poleas",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Pullover con mancuerna",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Flexiones",
+     "2",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Espalda",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho agarre ancho",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo unilateral con mancuerna",
+     "3",
+     "10 por lado",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Pullover en polea",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Encogimientos de trapecio",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Hiperextensiones",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Pierna (cuádriceps)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "3 min",
+     "",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "4",
+     "10-12",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 por pierna",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Zancadas caminando",
+     "3",
+     "12 por pierna",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Sissy squat",
+     "2",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones sentado",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Hombro y brazos",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Pájaros en máquina",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl inclinado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Press francés",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Jalón de tríceps con cuerda",
+     "3",
+     "12",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna (femoral y glúteo)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto rumano",
+     "4",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral acostado",
+     "4",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Abducción en máquina",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Good morning",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Patada de glúteo en polea",
+     "3",
+     "12 por pierna",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Prensa a una pierna",
+     "2",
+     "12 por pierna",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Core y cardio",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Rueda abdominal",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas colgado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Crunch en polea",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "60 s",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha lateral",
+     "3",
+     "30 s por lado",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Russian twist",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Dead bug",
+     "3",
+     "10 por lado",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Bird dog",
+     "3",
+     "10 por lado",
+     "30 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 3
+}

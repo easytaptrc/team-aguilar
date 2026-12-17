@@ -1,0 +1,175 @@
+{
+ "nota": "Claude: solo Día 1/2/3 (sin días de la semana); tabla markdown de 5 columnas en Día 1; superseries con título propio (A1/A2, B1/B2) con 'sin descanso'; viñetas con negritas y tempo/nota inline en Día 3; cardio final; recomendaciones numeradas",
+ "nombre": "Programa Full Body para Principiantes",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "Día 1 — Énfasis en pierna",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla goblet",
+     "3",
+     "10-12",
+     "90 s",
+     "",
+     "Mancuerna de 8 a 12 kg"
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "12",
+     "90 s",
+     "",
+     "No bloquees las rodillas arriba"
+    ],
+    [
+     "Press de pecho en máquina",
+     "3",
+     "10-12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Remo sentado en polea",
+     "3",
+     "10-12",
+     "60 s",
+     "",
+     "Aprieta los omóplatos al final del movimiento"
+    ],
+    [
+     "Plancha",
+     "3",
+     "20-30 s",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 2 — Énfasis en tren superior y glúteo",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press militar con mancuernas",
+     "3",
+     "10",
+     "sin descanso",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps con mancuernas",
+     "3",
+     "12",
+     "sin descanso",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps con cuerda",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "2",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust en el suelo",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Crunch abdominal",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 3 — Cuerpo completo + cardio",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Peso muerto rumano con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "tempo 3-1-1",
+     "Empieza con 10 kg y sube cuando domines la técnica"
+    ],
+    [
+     "Zancadas hacia atrás",
+     "3",
+     "8 por pierna",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna a una mano",
+     "3",
+     "10 por lado",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Puente de glúteo",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Bird dog",
+     "3",
+     "10 por lado",
+     "30 s",
+     "",
+     ""
+    ]
+   ]
+  }
+ ],
+ "indicaciones": 4
+}

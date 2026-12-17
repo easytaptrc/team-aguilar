@@ -1,0 +1,249 @@
+{
+ "nota": "WhatsApp de un entrenador: negritas con *un asterisco*, viñetas •, \"4x8-10 - 90 seg - 40 kg\" (peso sugerido), \"*MIERCOLES: OFF*\" como descanso, sábado de cardio sin ejercicios, sin acentos, saludo y notas finales",
+ "nombre": "RUTINA FUERZA 5 DIAS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "PECHO Y TRICEPS",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca plano",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "40 kg"
+    ],
+    [
+     "Press inclinado mancuernas",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     "16 kg"
+    ],
+    [
+     "Aperturas en polea",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Fondos",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Press frances",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     "15 kg"
+    ],
+    [
+     "Extension en polea",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "ESPALDA Y BICEPS",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Jalon al pecho",
+     "4",
+     "10",
+     "75 seg",
+     "",
+     "45 kg"
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "50 kg"
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Pullover en polea",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl barra Z",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     "25 kg"
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "45 seg",
+     "",
+     "12 kg"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "OFF",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "PIERNA",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla libre",
+     "4",
+     "8",
+     "2 min",
+     "",
+     "60 kg"
+    ],
+    [
+     "Prensa 45",
+     "4",
+     "12",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 seg",
+     "",
+     "50 kg"
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Extension de cuadriceps",
+     "3",
+     "15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Pantorrilla de pie",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "HOMBRO Y ABS",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "30 kg"
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     "8 kg"
+    ],
+    [
+     "Pajaros",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     "6 kg"
+    ],
+    [
+     "Encogimientos",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Crunch",
+     "3",
+     "20",
+     "30 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "CARDIO",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 4
+}

@@ -1,0 +1,135 @@
+{
+ "nota": "RPE, RIR y %1RM como técnica; calentamiento por sesión (no son ejercicios); descanso activo (movilidad, sin ejercicios listados) vs descanso total; cardio dentro de sesión (miércoles y viernes) y cardio general en las notas (cuenta como indicación)",
+ "nombre": "Mesociclo de fuerza (RPE/RIR)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Sentadilla pesada",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "5",
+     "5",
+     "3 min",
+     "80% 1RM",
+     ""
+    ],
+    [
+     "Press de banca",
+     "4",
+     "6",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Remo Pendlay",
+     "4",
+     "6",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Plancha con lastre",
+     "3",
+     "30 s",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Banca pesada",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca",
+     "5",
+     "3",
+     "3 min",
+     "85% 1RM",
+     ""
+    ],
+    [
+     "Sentadilla frontal",
+     "3",
+     "6",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Dominadas lastradas",
+     "4",
+     "5",
+     "2 min",
+     "RIR 2",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Peso muerto",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto",
+     "4",
+     "3",
+     "3 min",
+     "85% 1RM",
+     ""
+    ],
+    [
+     "Press militar",
+     "4",
+     "6",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "3",
+     "10",
+     "90 s",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 3
+}

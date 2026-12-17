@@ -1,0 +1,177 @@
+{
+ "nota": "ChatGPT: encabezados con DOS días ('LUNES Y JUEVES', 'MARTES Y VIERNES') = sesión repetida única con dias de 2 elementos; ejercicios en negritas '**1. Nombre**' con línea 'Series: | Reps: | Descanso: | Técnica: | Notas:' separada por pipes; miércoles cardio zona 2 como sesión sin ejercicios; reglas numeradas; frase motivacional",
+ "nombre": "PROGRAMA DE FUERZA – TORSO / PIERNA",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes",
+    "jueves"
+   ],
+   "nombre": "FUERZA TORSO",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca",
+     "5",
+     "5",
+     "3 min",
+     "80 % 1RM",
+     ""
+    ],
+    [
+     "Remo Pendlay",
+     "5",
+     "5",
+     "3 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Press militar de pie",
+     "4",
+     "6",
+     "2 min",
+     "",
+     "Aprieta glúteos para no arquear la espalda"
+    ],
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Fondos lastrados",
+     "3",
+     "8",
+     "90 seg",
+     "",
+     "Peso sugerido: 10 kg"
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes",
+    "viernes"
+   ],
+   "nombre": "FUERZA PIERNA",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "5",
+     "5",
+     "3 min",
+     "80 % 1RM",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "4",
+     "6",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral tumbado",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "12",
+     "45 seg",
+     "Tempo 2-1-2",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "CARDIO (Zona 2)",
+   "tipo": "cardio",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "BRAZOS, HOMBROS Y CORE",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 seg",
+     "Drop set en la última serie",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     "Jala hacia la frente y abre los codos"
+    ],
+    [
+     "Plancha",
+     "3",
+     "60 seg",
+     "45 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 5
+}

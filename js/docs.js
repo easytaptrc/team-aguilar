@@ -1,6 +1,6 @@
 // Exportar e importar rutinas / dietas (PDF, Excel, CSV, Word, texto, imagen)
 import { CONFIG, toast, fmtDate, ymd, saveBlob } from "./ui.js";
-import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, daysOfTab, daysText } from "./plan-model.js";
+import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, daysOfTab, daysText, itemsText, guideList, GUIDES, strip } from "./plan-model.js";
 export { DAYS_ORDER, DAY_LABEL };
 
 const LIBS = {
@@ -29,11 +29,14 @@ const slug = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").rep
 /** Bloques comunes a todos los formatos: [{ title, sub, items:[{ head, lines }], notes }]. Un bloque por protocolo o sesión. */
 function blocksOf(kind, data) {
   const n = kind === "routine" ? normalizeRoutine(data) : normalizeDiet(data);
-  return { notes: lines(n.notes), blocks: n.tabs.map((t) => {
+  // Las indicaciones por tema se escriben «Tema:» y debajo su contenido, para poder importarlas otra vez
+  const topics = kind === "routine" ? guideList(n).map((g, i, l) => ({ title: GUIDES[g.key] ? g.title : l.length > 1 ? "Recomendaciones" : "", lines: lines(g.text) })) : [{ title: "", lines: lines(n.notes) }];
+  const notes = topics.flatMap((t) => [...(t.title ? [`${t.title}:`] : []), ...t.lines]);
+  return { name: n.name || "", topics, notes, blocks: n.tabs.map((t) => {
     const days = daysText(daysOfTab(n, t.id));
     if (kind === "routine") {
-      const ls = lines(t.text);
-      return { title: days && days !== t.name ? `${days} — ${t.name}` : t.name, sub: "", numbered: true,
+      const ls = lines(itemsText(t)), muscles = t.muscles && strip(t.muscles).split(/,\s*/).some((m) => !strip(t.name).includes(m));
+      return { title: days && days !== t.name ? `${days} — ${t.name}` : t.name, sub: muscles ? `Grupos musculares: ${t.muscles}` : "", numbered: true,
         items: [{ head: "", lines: ls.length ? ls : t.type === "descanso" ? ["Descanso"] : [] }, ...(t.cardio ? [{ head: "Cardio", lines: lines(t.cardio) }] : [])], notes: lines(t.notes) };
     }
     return { title: n.tabs.length > 1 ? (days && days !== t.name ? `${t.name} (${days})` : t.name) : "", sub: [t.calories && `Calorías: ${t.calories}`, t.macros && `Macros: ${t.macros}`].filter(Boolean).join("     "),
@@ -42,14 +45,16 @@ function blocksOf(kind, data) {
 }
 /** Filas [sección, contenido] para Excel / CSV */
 function rowsOf(kind, data) {
-  const rows = [], { blocks, notes } = blocksOf(kind, data);
+  const rows = [], { name, blocks, topics } = blocksOf(kind, data);
+  if (name) rows.push(["Programa", name]);
   blocks.forEach((b) => {
     if (b.title) rows.push([b.title, ""]);
     if (b.sub) b.sub.split("     ").forEach((x) => { const [k, ...v] = x.split(": "); rows.push([k, v.join(": ")]); });
     b.items.forEach((it) => (it.lines.length ? it.lines : [""]).forEach((x) => rows.push([it.head, x])));
     b.notes.forEach((x) => rows.push(["Notas", x]));
   });
-  notes.forEach((x) => rows.push(["Indicaciones generales", x]));
+  if (topics.some((t) => t.title)) rows.push(["Indicaciones generales", ""]);
+  topics.forEach((t) => t.lines.forEach((x) => rows.push([t.title || "Indicaciones generales", x])));
   return rows;
 }
 const titleOf = (kind) => (kind === "routine" ? "Rutina de entrenamiento" : "Plan de alimentación");
@@ -95,7 +100,8 @@ export async function exportPlan(format, kind, data, member) {
 
 export function planToText(kind, data, member) {
   const out = [`${CONFIG.gymName.toUpperCase()} — ${titleOf(kind)}`, member?.name ? `Cliente: ${member.name}` : "", `Fecha: ${fmtDate(new Date())}`, ""];
-  const { blocks, notes } = blocksOf(kind, data);
+  const { name, blocks, notes } = blocksOf(kind, data);
+  if (name) out.push(`Programa: ${name}`, "");
   blocks.forEach((b) => {
     if (b.title) out.push(`*${kind === "diet" ? b.title.toUpperCase() : b.title}*`);
     if (b.sub) out.push(...b.sub.split("     "), "");
@@ -124,8 +130,9 @@ async function exportPDF(kind, data, member) {
 
   let y = 120;
   pdf.setTextColor(30, 30, 30);
-  const body = [], { blocks, notes } = blocksOf(kind, data);
+  const body = [], { name, blocks, notes } = blocksOf(kind, data);
   const bar = (content, dark) => body.push([{ content, colSpan: 2, styles: dark ? { fillColor: [25, 25, 25], textColor: 240, fontStyle: "bold" } : { fillColor: [232, 232, 232], textColor: 30, fontStyle: "bold" } }]);
+  if (name) body.push([{ content: `Programa: ${name}`, colSpan: 2, styles: { fontStyle: "bold" } }]);
   blocks.forEach((b) => {
     if (b.title) bar(b.title.toUpperCase(), true);
     if (b.sub) body.push([{ content: b.sub, colSpan: 2, styles: { fontStyle: "bold" } }]);
@@ -142,7 +149,11 @@ async function exportPDF(kind, data, member) {
     if (ny > pdf.internal.pageSize.getHeight() - 80) { pdf.addPage(); ny = 50; }
     pdf.setFont("helvetica", "bold"); pdf.setFontSize(12); pdf.text("Indicaciones generales", 40, ny);
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(10.5);
-    pdf.text(pdf.splitTextToSize(notes.join("\n"), W - 80), 40, ny + 16);
+    ny += 16;
+    pdf.splitTextToSize(notes.join("\n"), W - 80).forEach((l) => { // renglón por renglón: antes lo que no cabía en la página se perdía
+      if (ny > pdf.internal.pageSize.getHeight() - 44) { pdf.addPage(); ny = 50; }
+      pdf.text(l, 40, ny); ny += 12.6;
+    });
   }
   const pages = pdf.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {

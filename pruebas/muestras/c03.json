@@ -1,0 +1,259 @@
+{
+ "nota": "Gemini: título en negritas, '**Día: Grupo**' sin encabezados #, viñetas '*   **Ejercicio:** N series de X repeticiones. Descanso: N segundos. Técnica:/Nota: ...' en una línea; superserie sin título propio (técnica copiada); cardio como viñeta dentro de Viernes; fin de semana juntos; consejos con negrita",
+ "nombre": "Rutina de Hipertrofia – 5 Días",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pecho y Tríceps",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca plano con barra",
+     "4",
+     "8-10",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10-12",
+     "75 segundos",
+     "tempo 3-0-1",
+     ""
+    ],
+    [
+     "Aperturas en polea cruzada",
+     "3",
+     "12-15",
+     "60 segundos",
+     "",
+     "aprieta al centro y sostén 1 segundo"
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press francés con barra Z",
+     "3",
+     "10-12",
+     "60 segundos",
+     "RIR 2",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Espalda y Bíceps",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 minutos",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 segundos",
+     "",
+     "torso a 45°, sin balancear"
+    ],
+    [
+     "Jalón al pecho agarre cerrado",
+     "3",
+     "10-12",
+     "75 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo en máquina",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10",
+     "60 segundos",
+     "superserie con el curl martillo",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "60 segundos",
+     "superserie con el curl con barra Z",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla libre con barra",
+     "4",
+     "8",
+     "2 minutos",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Prensa de pierna a 45°",
+     "4",
+     "10-12",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones sentado",
+     "4",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Hombro y Abdomen",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press militar con barra",
+     "4",
+     "6-8",
+     "2 minutos",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales con mancuernas",
+     "4",
+     "12-15",
+     "45 segundos",
+     "drop set en la última serie",
+     ""
+    ],
+    [
+     "Pájaros en máquina",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Crunch en polea alta",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas colgado",
+     "3",
+     "10-12",
+     "60 segundos",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Cuerpo completo y Cardio",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Thruster con mancuernas",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo renegado",
+     "3",
+     "8 por lado",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Zancadas laterales",
+     "3",
+     "10 por lado",
+     "60 segundos",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado",
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 4
+}

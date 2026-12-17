@@ -1,0 +1,247 @@
+{
+ "nota": "Tabla con columna extra \"Grupo muscular\" (se ignora) y columna \"Técnica\" (RM 80%, Rest-pause, Drop set, \"Superserie con ...\"), días con \"**Lunes – Torso (fuerza)**\", \"8-10 c/pierna\" en tabla",
+ "nombre": "Torso/Pierna Intermedio",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Torso (fuerza)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "5",
+     "3 min",
+     "RM 80%",
+     ""
+    ],
+    [
+     "Remo Pendlay",
+     "4",
+     "5",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Press militar de pie",
+     "3",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Dominadas lastradas",
+     "3",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Press cerrado",
+     "3",
+     "8",
+     "90 s",
+     "Rest-pause",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "8-10",
+     "90 s",
+     "Drop set",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Pierna (fuerza)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "5",
+     "3 min",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Prensa",
+     "3",
+     "10",
+     "90 s",
+     "Drop set",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "10-12",
+     "75 s",
+     "Rest-pause",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "12-15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Rueda abdominal",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Torso (volumen)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "4",
+     "10-12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "12-15",
+     "45 s",
+     "Drop set",
+     ""
+    ],
+    [
+     "Remo en polea",
+     "3",
+     "10-12",
+     "75 s",
+     "",
+     ""
+    ],
+    [
+     "Aperturas en máquina",
+     "3",
+     "12-15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión en polea",
+     "3",
+     "12-15",
+     "45 s",
+     "Superserie con curl martillo",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12-15",
+     "45 s",
+     "Superserie con extensión en polea",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna (volumen)",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Hip thrust",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "8-10 c/pierna",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "15",
+     "60 s",
+     "Rest-pause",
+     ""
+    ],
+    [
+     "Aducción en máquina",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones sentado",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 4
+}

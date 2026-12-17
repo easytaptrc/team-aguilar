@@ -1,0 +1,284 @@
+{
+ "nota": "ChatGPT: PPL 6 días, una tabla markdown de 6 columnas por día (Ejercicio|Series|Reps|Descanso|Técnica|Notas) con celdas '-' = vacío; %RM en técnica; peso sugerido en notas; domingo descanso; indicaciones numeradas",
+ "nombre": "PROGRAMA PUSH / PULL / LEGS — 6 DÍAS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "PUSH A (Pecho, hombro y tríceps)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca con barra",
+     "4",
+     "5-8",
+     "2-3 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "8-10",
+     "90 s",
+     "RIR 2",
+     "Codos a 45°"
+    ],
+    [
+     "Press de hombro en máquina",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales en polea",
+     "3",
+     "12-15",
+     "45 s",
+     "Drop set en la última serie",
+     ""
+    ],
+    [
+     "Extensión de tríceps sobre la cabeza con cuerda",
+     "3",
+     "12-15",
+     "60 s",
+     "RIR 1",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "PULL A (Espalda y bíceps)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "3",
+     "5",
+     "3 min",
+     "80 % 1RM",
+     "Peso sugerido: 140 kg"
+    ],
+    [
+     "Dominadas lastradas",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 1",
+     "Lastre de 5 kg"
+    ],
+    [
+     "Remo en T",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "Pecho apoyado si hay soporte"
+    ],
+    [
+     "Curl inclinado con mancuernas",
+     "3",
+     "10-12",
+     "60 s",
+     "Tempo 3-0-1",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "LEGS A (Cuádriceps dominante)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "3 min",
+     "RPE 8",
+     "Profundidad completa"
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10-12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "15",
+     "45 s",
+     "Pausa de 1 s abajo",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "PUSH B",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press inclinado con barra",
+     "4",
+     "8-10",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Aperturas con mancuernas",
+     "3",
+     "12-15",
+     "60 s",
+     "",
+     "Estiramiento controlado"
+    ],
+    [
+     "Press Arnold",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "al fallo",
+     "90 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "PULL B",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Remo con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Jalón al pecho agarre ancho",
+     "3",
+     "10-12",
+     "75 s",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     "Rotación externa al final"
+    ],
+    [
+     "Curl predicador",
+     "3",
+     "10-12",
+     "60 s",
+     "Rest-pause en la última serie",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "LEGS B (Glúteo y femoral)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 por pierna",
+     "90 s",
+     "RIR 2",
+     "Peso sugerido: mancuernas de 16 kg"
+    ],
+    [
+     "Hip thrust con barra",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuadríceps",
+     "3",
+     "12-15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Abducción en máquina",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 4
+}

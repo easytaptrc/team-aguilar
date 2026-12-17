@@ -1,0 +1,39 @@
+{
+ "nota": "Programa muy corto: una sola sesión sin día, 3 ejercicios, una indicación antes y otra después; \"3 veces por semana\" no es un día de la semana ni un ejercicio",
+ "nombre": "Rutina express",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla con peso corporal",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Flexiones",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "30 s",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 2
+}

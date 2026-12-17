@@ -1,0 +1,141 @@
+{
+ "nota": "TODO EN MAYÚSCULAS y sin acentos, formato \"4X8 DESCANSO 2 MIN\", días sin acento (MIERCOLES), cardio dentro de la sesión. Comparar sin distinguir mayúsculas; días esperados en minúsculas con acento",
+ "nombre": "RUTINA FULL BODY 3 DIAS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "SENTADILLA",
+     "4",
+     "8",
+     "2 MIN",
+     "",
+     ""
+    ],
+    [
+     "PRESS DE BANCA",
+     "4",
+     "8",
+     "2 MIN",
+     "",
+     ""
+    ],
+    [
+     "REMO CON BARRA",
+     "3",
+     "10",
+     "90 SEG",
+     "",
+     ""
+    ],
+    [
+     "CURL DE BICEPS",
+     "3",
+     "12",
+     "60 SEG",
+     "",
+     ""
+    ],
+    [
+     "PLANCHA",
+     "3",
+     "40 SEG",
+     "45 SEG",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "PESO MUERTO",
+     "3",
+     "5",
+     "3 MIN",
+     "",
+     ""
+    ],
+    [
+     "PRESS MILITAR",
+     "3",
+     "8",
+     "90 SEG",
+     "",
+     ""
+    ],
+    [
+     "JALON AL PECHO",
+     "3",
+     "10",
+     "90 SEG",
+     "",
+     ""
+    ],
+    [
+     "EXTENSION DE TRICEPS",
+     "3",
+     "12",
+     "60 SEG",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "PRENSA",
+     "4",
+     "12",
+     "90 SEG",
+     "",
+     ""
+    ],
+    [
+     "PRESS INCLINADO",
+     "3",
+     "10",
+     "90 SEG",
+     "",
+     ""
+    ],
+    [
+     "REMO EN POLEA",
+     "3",
+     "12",
+     "60 SEG",
+     "",
+     ""
+    ],
+    [
+     "ELEVACION DE TALONES",
+     "4",
+     "15",
+     "45 SEG",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 3
+}

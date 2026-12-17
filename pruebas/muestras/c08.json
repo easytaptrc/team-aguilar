@@ -1,0 +1,266 @@
+{
+ "nota": "ChatGPT con emojis: bloques decorados '═══', '📆 DÍA — nombre', viñetas 🔹 con 'N series × reps | Descanso | técnica | Peso sugerido'; circuitos con título propio (técnica vacía; descanso '60 seg' por línea); sesión HIIT cardio sin ejercicios; descanso activo y total; indicaciones con emojis numerados",
+ "nombre": "PLAN GLÚTEO + TONO (5 DÍAS)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Glúteo y pierna",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Hip thrust con barra",
+     "4",
+     "10-12",
+     "90 seg",
+     "Tempo 1-2-1",
+     "Peso sugerido: 40 kg"
+    ],
+    [
+     "Sentadilla sumo con mancuerna",
+     "4",
+     "12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Zancada reversa",
+     "3",
+     "10 por pierna",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano con mancuernas",
+     "3",
+     "12",
+     "75 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Patada de glúteo en polea",
+     "3",
+     "15 por lado",
+     "45 seg",
+     "Rest-pause en la última serie",
+     ""
+    ],
+    [
+     "Abducción de cadera en máquina",
+     "3",
+     "20",
+     "45 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Tren superior y core (circuitos)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de hombro con mancuernas",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "12 por lado",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Flexiones en rodillas",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho agarre neutro",
+     "3",
+     "12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "40 seg",
+     "30 seg",
+     "",
+     ""
+    ],
+    [
+     "Dead bug",
+     "3",
+     "10 por lado",
+     "30 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas",
+     "3",
+     "12",
+     "30 seg",
+     "",
+     ""
+    ],
+    [
+     "Bicicleta abdominal",
+     "3",
+     "30 seg",
+     "30 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "HIIT cardio",
+   "tipo": "cardio",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Glúteo y femoral",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Hip thrust a una pierna",
+     "3",
+     "10 por lado",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 por pierna",
+     "90 seg",
+     "",
+     "Peso sugerido: mancuernas de 8 kg"
+    ],
+    [
+     "Curl femoral acostada",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Good morning con barra ligera",
+     "3",
+     "12",
+     "75 seg",
+     "Tempo 3-0-1",
+     ""
+    ],
+    [
+     "Puente de glúteo con banda",
+     "3",
+     "20",
+     "45 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Cuerpo completo",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Peso muerto sumo",
+     "4",
+     "8",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Dominadas asistidas",
+     "3",
+     "8",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Step-ups en banco",
+     "3",
+     "10 por pierna",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Caminata del granjero",
+     "3",
+     "40 seg",
+     "60 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 4
+}

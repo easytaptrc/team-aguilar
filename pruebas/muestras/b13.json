@@ -1,0 +1,364 @@
+{
+ "nota": "Programa de 6 días con secciones Calentamiento / Parte principal / Cardio / Enfriamiento en cada día (cardio solo en 4), \"Objetivo del día:\", \"Duración:\", \"Grupos musculares:\", \"peso sugerido 40 kg\", tempo, RM 75%, \"repeticiones: máximo\", \"10 c/pierna\", domingo descanso, indicaciones finales (Progresión con semanas, Técnicas avanzadas, Nutrición y descanso)",
+ "nombre": "Programa Híbrido 6 Días – Empuje, Tracción y Pierna",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Empuje",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "6-8",
+     "2 min",
+     "RM 75%",
+     "40 kg"
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "8-10",
+     "90 seg",
+     "tempo 3010",
+     ""
+    ],
+    [
+     "Press militar",
+     "3",
+     "8-10",
+     "90 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     "6 kg"
+    ],
+    [
+     "Fondos",
+     "3",
+     "máximo",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Tracción",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto",
+     "3",
+     "5",
+     "3 min",
+     "RM 75%",
+     "60 kg"
+    ],
+    [
+     "Dominadas",
+     "4",
+     "máximo",
+     "2 min",
+     "tempo 3010",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "2 min",
+     "tempo 3010",
+     "60 kg"
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10-12",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "2 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Zancadas",
+     "3",
+     "10 c/pierna",
+     "90 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Hombros y brazos",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press Arnold",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "16 kg"
+    ],
+    [
+     "Elevaciones laterales en polea",
+     "4",
+     "12-15",
+     "45 seg",
+     "tempo 3010",
+     ""
+    ],
+    [
+     "Pájaros",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     "12 kg"
+    ],
+    [
+     "Press francés",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     "20 kg"
+    ],
+    [
+     "Encogimientos",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     "24 kg"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Espalda y pecho",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Remo en T",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Jalón con agarre neutro",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Aperturas en polea",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Pullover en polea",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Flexiones",
+     "3",
+     "máximo",
+     "60 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Pierna y glúteo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Hip thrust",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "60 kg"
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "8 c/pierna",
+     "90 seg",
+     "tempo 3010",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Abducción en máquina",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Crunch en polea",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 8
+}

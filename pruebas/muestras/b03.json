@@ -1,0 +1,152 @@
+{
+ "nota": "Claude: \"## Lunes y jueves – Tren superior\" (sesión con dos días), \"**1. Press banca**\" con renglones con guion (\"- 4 series de 6-8 repeticiones\", \"- Descanso: 2 min\", \"- RPE 8\", \"- Nota: ...\"), \"10 c/pierna\", miércoles solo cardio, \"Sábado y domingo\" descanso",
+ "nombre": "Programa Torso/Pierna – Fuerza e Hipertrofia",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes",
+    "jueves"
+   ],
+   "nombre": "Tren superior",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "6-8",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Press militar sentado",
+     "3",
+     "8-10",
+     "90 seg",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps con mancuernas",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     "usa cuerda y jala hacia la frente"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes",
+    "viernes"
+   ],
+   "nombre": "Tren inferior",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla frontal",
+     "4",
+     "6-8",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "2 min",
+     "RPE 7",
+     ""
+    ],
+    [
+     "Zancadas con mancuernas",
+     "3",
+     "10 c/pierna",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Cardio ligero",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "sábado",
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 4
+}

@@ -1,0 +1,109 @@
+{
+ "nota": "Sub-viñetas por campo (Series:, Reps:, Descanso:, Técnica:, Notas:), \"Día: Nombre\", indicaciones al inicio y al final, reps por lado/pierna, mayúsculas en el título",
+ "nombre": "RUTINA DE HIPERTROFIA – PUSH/PULL/LEGS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Push",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8-10",
+     "90 s",
+     "tempo 3-1-1",
+     "Baja controlado, no rebotes."
+    ],
+    [
+     "Aperturas en polea",
+     "3",
+     "12-15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "Inclínate hacia adelante."
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Pull",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10 por lado",
+     "60 s",
+     "",
+     "Codo pegado al cuerpo."
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Legs",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 por pierna",
+     "90 s",
+     "",
+     "Torso erguido."
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 5
+}

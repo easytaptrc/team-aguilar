@@ -1,0 +1,250 @@
+{
+ "nota": "ChatGPT: encabezados ## 📅 DÍA – nombre con emojis, ejercicios numerados continuos con sub-viñetas Series/Repeticiones/Descanso/Técnica/Notas; separadores ---; descanso total y activo; cardio final; indicaciones numeradas",
+ "nombre": "RUTINA TORSO / PIERNA – 4 DÍAS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Torso A (Empuje)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca plano con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 2",
+     "Mantén las escápulas retraídas y los pies firmes"
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "8-10",
+     "90 seg",
+     "Tempo 3-1-1",
+     "Inclinación de 30°"
+    ],
+    [
+     "Press militar sentado",
+     "3",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "12-15",
+     "45 seg",
+     "Drop set en la última serie",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "8-12",
+     "90 seg",
+     "",
+     "Peso sugerido: lastre de 5 kg"
+    ],
+    [
+     "Extensión de tríceps en polea con cuerda",
+     "3",
+     "12-15",
+     "60 seg",
+     "RPE 8",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Pierna A (Cuádriceps)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "2-3 min",
+     "RIR 2",
+     "Baja al menos hasta paralelo"
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10-12",
+     "90 seg",
+     "Tempo 2-0-1",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "90 seg",
+     "",
+     "Espalda neutra, siente el estiramiento en el femoral"
+    ],
+    [
+     "Curl femoral tumbado",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "12-15",
+     "45 seg",
+     "Pausa de 2 seg arriba",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Torso B (Tirón)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Dominadas asistidas",
+     "4",
+     "6-10",
+     "2 min",
+     "RIR 1",
+     "Si no puedes, usa la banda elástica"
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho agarre neutro",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     "Lleva la cuerda hacia la frente"
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna B (Posterior)",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "3",
+     "5",
+     "3 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Zancadas caminando",
+     "3",
+     "12 por pierna",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust con barra",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "Pausa de 1 seg arriba"
+    ],
+    [
+     "Extensión de cuadríceps",
+     "3",
+     "12-15",
+     "60 seg",
+     "Rest-pause en la última serie",
+     ""
+    ],
+    [
+     "Plancha abdominal",
+     "3",
+     "45 seg",
+     "45 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 5
+}

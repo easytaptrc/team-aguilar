@@ -21,7 +21,7 @@ const empty = () => ({ tabs: [], week: emptyWeek(), notes: "" });
 export function templatePlans(t) {
   const d = t.data || {};
   if (t.kind === "program") return { diet: normalize("diet", d.diet), routine: normalize("routine", d.routine) };
-  if (SINGLE[t.kind]) return { [SINGLE[t.kind]]: { tabs: d.tab ? [structuredClone(d.tab)] : [], week: emptyWeek(), notes: "" } };
+  if (SINGLE[t.kind]) return { [SINGLE[t.kind]]: normalize(SINGLE[t.kind], { tabs: d.tab ? [structuredClone(d.tab)] : [], week: emptyWeek(), notes: "" }) };
   return { [t.kind]: structuredClone(normalize(t.kind, d)) };
 }
 /** Planes editables → lo que se guarda en la plantilla */

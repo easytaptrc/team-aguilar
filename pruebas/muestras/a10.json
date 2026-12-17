@@ -1,0 +1,141 @@
+{
+ "nota": "Superseries A1/A2 y B1/B2, circuito con 3 ejercicios sin series propias, calentamiento, cardio dentro de sesión, indicaciones al inicio y al final, resumen al final que menciona días (no debe crear sesiones). Sin nombres de sesión",
+ "nombre": "Plan acondicionamiento – 3 días",
+ "sesiones": [
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press con mancuernas",
+     "3",
+     "10",
+     "",
+     "Superserie A",
+     ""
+    ],
+    [
+     "Remo en polea",
+     "3",
+     "12",
+     "60 s",
+     "Superserie A",
+     ""
+    ],
+    [
+     "Zancada reversa",
+     "3",
+     "10 por pierna",
+     "",
+     "Superserie B",
+     ""
+    ],
+    [
+     "Puente de glúteo",
+     "3",
+     "15",
+     "60 s",
+     "Superserie B",
+     ""
+    ],
+    [
+     "Sentadilla con salto",
+     "",
+     "",
+     "",
+     "Circuito",
+     ""
+    ],
+    [
+     "Burpees",
+     "",
+     "",
+     "",
+     "Circuito",
+     ""
+    ],
+    [
+     "Plancha con toque de hombro",
+     "",
+     "",
+     "",
+     "Circuito",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto rumano",
+     "4",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Dominadas asistidas",
+     "3",
+     "8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press militar",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Prensa",
+     "4",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo unilateral",
+     "3",
+     "10 por lado",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "40 s",
+     "30 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 4
+}

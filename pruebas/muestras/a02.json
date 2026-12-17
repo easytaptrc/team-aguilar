@@ -1,0 +1,133 @@
+{
+ "nota": "Tablas Markdown por sesión, \"Día N – Día: nombre\", indicaciones al inicio (en renglones) y al final, cardio general que menciona sábado y domingo (no es sesión)",
+ "nombre": "Plan de fuerza para principiantes (3 días)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Empuje",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca",
+     "4",
+     "8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press militar sentado",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Tirón",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Jalón al pecho",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con mancuernas",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla goblet",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Zancadas",
+     "3",
+     "10 por pierna",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 5
+}

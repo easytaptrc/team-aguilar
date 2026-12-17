@@ -1,0 +1,259 @@
+{
+ "nota": "Texto plano sin markdown (estilo copiado de WhatsApp): 'DÍA N (DÍA SEMANA) – nombre', ejercicios 'N) Nombre: S x R, descanso X, técnica. Nota.' con %RM/tempo/RPE/RIR y notas sin etiqueta; intervalos de carrera dentro del día 3 (no ejercicio); superserie con título propio; cardio final; sábado activo y domingo descanso; 6 indicaciones",
+ "nombre": "RUTINA DE FUERZA Y ACONDICIONAMIENTO PARA FUTBOLISTA AMATEUR (5 días)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Fuerza de tren inferior",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla frontal",
+     "4",
+     "5",
+     "3 min",
+     "75 % RM",
+     "Codos altos y pecho arriba"
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "6",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Zancada caminando con mancuernas",
+     "3",
+     "10 por pierna",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "3",
+     "8",
+     "90 seg",
+     "tempo 2-1-1",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "12",
+     "45 seg",
+     "",
+     "Pausa de 1 seg arriba"
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Tren superior",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca",
+     "4",
+     "6",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Dominadas",
+     "4",
+     "al fallo",
+     "2 min",
+     "",
+     "Si llegas a 12, agrega lastre"
+    ],
+    [
+     "Press militar con mancuernas",
+     "3",
+     "8",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10 por lado",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "sin descanso",
+     "",
+     ""
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Acondicionamiento y core",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Plancha",
+     "3",
+     "45 seg",
+     "30 seg",
+     "",
+     ""
+    ],
+    [
+     "Pallof press",
+     "3",
+     "12 por lado",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Rueda abdominal",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Potencia y pierna",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Cargada de potencia",
+     "5",
+     "3",
+     "2 min",
+     "60 % RM",
+     "Prioriza la velocidad, no el peso"
+    ],
+    [
+     "Salto al cajón",
+     "4",
+     "5",
+     "90 seg",
+     "",
+     "Baja caminando, nunca saltando"
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "8 por pierna",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Curl nórdico",
+     "3",
+     "5",
+     "2 min",
+     "tempo 5-0-1",
+     "Usa liga de ayuda si hace falta"
+    ],
+    [
+     "Peso muerto con barra hexagonal",
+     "4",
+     "5",
+     "3 min",
+     "RPE 8",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Torso y hombros",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Press inclinado con barra",
+     "4",
+     "8",
+     "90 seg",
+     "tempo 3-0-1",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 seg",
+     "drop set en la última serie",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 6
+}

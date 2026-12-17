@@ -1,0 +1,232 @@
+{
+ "nota": "Lista numerada \"1. Sentadilla en rack (o prensa si no hay rack) – 4 x 8 – 2 min\", alternativa entre paréntesis dentro del nombre (va a notas sin paréntesis), \"💡 Tip:\" en línea aparte (va a notas sin el prefijo), \"10 c/pierna\" y \"10 c/lado\", día de descanso con \"Día 3 (Miércoles): Descanso\"",
+ "nombre": "Plan Pierna y Glúteo 5 Días",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pierna y glúteo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla en rack",
+     "4",
+     "8",
+     "2 min",
+     "",
+     "o prensa si no hay rack"
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "Siente el estiramiento en los isquios"
+    ],
+    [
+     "Zancadas caminando",
+     "3",
+     "10 c/pierna",
+     "90 s",
+     "",
+     "Pasos largos y torso erguido"
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 s",
+     "",
+     "o puente de glúteos en el piso"
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 s",
+     "",
+     "Baja en 3 segundos"
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Empuje",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "8",
+     "2 min",
+     "",
+     "o press con mancuernas si no hay barra"
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "Codos a 45 grados"
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 s",
+     "",
+     "Sube hasta la altura del hombro"
+    ],
+    [
+     "Fondos",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "o fondos en banco"
+    ],
+    [
+     "Extensión de tríceps",
+     "3",
+     "12",
+     "60 s",
+     "",
+     "No muevas los codos"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Glúteo y pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 c/pierna",
+     "90 s",
+     "",
+     "Inclina un poco el torso"
+    ],
+    [
+     "Prensa de pierna",
+     "4",
+     "12",
+     "90 s",
+     "",
+     "o sentadilla goblet"
+    ],
+    [
+     "Puente de glúteo a una pierna",
+     "3",
+     "12 c/pierna",
+     "60 s",
+     "",
+     "Aprieta arriba 2 segundos"
+    ],
+    [
+     "Abducción con banda",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral unilateral",
+     "3",
+     "12 c/pierna",
+     "60 s",
+     "",
+     "Controla la bajada"
+    ],
+    [
+     "Peso muerto rumano a una pierna",
+     "3",
+     "8 c/pierna",
+     "60 s",
+     "",
+     "Mira un punto fijo"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Tracción",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Jalón al pecho",
+     "4",
+     "10",
+     "90 s",
+     "",
+     "o dominadas asistidas"
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10 c/lado",
+     "60 s",
+     "",
+     "Jala con el codo, no con la mano"
+    ],
+    [
+     "Remo en polea",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60 s",
+     "",
+     "Codos pegados al cuerpo"
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     "Abre los codos al final"
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 3
+}

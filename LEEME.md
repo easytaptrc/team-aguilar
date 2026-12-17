@@ -21,7 +21,11 @@ js/views/home.js        Portada: RESERVA / TEAM y redes
 js/views/reserva.js     Reserva pública → pase con QR
 js/views/team.js        Login con ID + contraseña / crear contraseña con código de activación
 js/plan-model.js        Formato de protocolos, sesiones y semana (lee también los planes anteriores)
-js/plan-parser.js       Lector de planes pegados o importados
+js/plan-parser.js       Lector de nutrición; separa lo que es de entrenamiento y se lo pasa a routine-parser
+js/routine-parser.js    Lector de programas de entrenamiento: sesiones, días, descansos, cardio e indicaciones
+js/exercise-line.js     Un ejercicio ↔ seis campos (nombre, series, reps, descanso, técnica, notas)
+js/plan-import.js       Ventana de importar: texto o archivo → vista previa editable → borrador o publicar
+js/plan-review.js       Totales, semana completa y avisos de datos faltantes
 js/plan-core.js         Editor por pestañas · js/plan-editor.js programa del cliente · js/plan-view.js vista del cliente
 js/views/client.js      Panel del socio (Inicio, Macros, Dieta, Rutina, Coach, progreso, reservas, perfil)
 js/views/admin.js       Panel del coach
@@ -69,7 +73,10 @@ Diseño completo en `docs/DISENO-v2.md`. Resumen:
 - **Diario simplificado:** el cliente marca cada comida del plan; se ve el % de cumplimiento diario y semanal. El contador de macros queda como opción.
 - **Plantillas**: programas integrales, planes y protocolos de nutrición, programas y sesiones de entrenamiento. Buscar, filtrar, duplicar, editar y asignar a varios clientes (siempre se copia: la plantilla no cambia).
 - **Programa por pestañas** (cliente → *Nutrición* y *Entrenamiento*): cada protocolo o sesión es una pestaña con sus días de la semana.
-  1. *Pegar o importar*: pega el texto completo o arrastra PDF, Word, Excel o foto. Se separa con reglas (sin IA) y queda como borrador.
+  1. *Pegar o importar*: pega el programa completo (de ChatGPT, Claude, WhatsApp…) o arrastra PDF, Word, Excel o foto. Se separa con reglas, en tu dispositivo, sin IA y sin costo.
+     La *vista previa* muestra la semana completa, las indicaciones por tema y los datos por revisar; cada aviso te lleva al campo exacto. Nunca inventa un dato: si falta, queda vacío y avisa.
+     Desde ahí: *Publicar al cliente* (un solo paso) o *Dejar como borrador*. Si el texto dice «Día 1, Día 2» sin día de la semana, tú eliges los días o usas *Repartir en orden desde el lunes*.
+     Para agregar después un modo con IA se registra otro motor en `ENGINES` (js/plan-import.js); pasa por la misma vista previa y por `verify()`, que avisa si aparece una cifra que no está en el texto.
   2. Revisa, corrige y elige los días. Los renglones que no se pudieron clasificar aparecen aparte.
   3. *Publicar*: hasta ese momento el cliente no ve nada. El borrador vive solo en esa pestaña del navegador.
 - El cliente ve automáticamente lo que le toca según el día de la semana, y puede consultar los demás días.
@@ -125,8 +132,9 @@ En iPhone las notificaciones requieren instalar la app en la pantalla de inicio 
 ## Pruebas automáticas
 ```
 firebase emulators:start --only auth,firestore --project ssas-pos
-cd pruebas && npm install && node reglas.test.mjs     (62 pruebas de seguridad)
+cd pruebas && npm install && node reglas.test.mjs     (232 pruebas de seguridad)
 node pruebas/planes.test.mjs                           (lector de planes, protocolos y semana)
+node pruebas/entrenamiento.test.mjs                    (importar programas de entrenamiento: formatos, campos, avisos)
 node pruebas/imports.mjs                               (revisa que todos los módulos importen bien)
 ```
 Para probar la app sin tocar datos reales: con los emuladores encendidos abre `http://localhost:5180/?emu=1`.

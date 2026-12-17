@@ -1,0 +1,239 @@
+{
+ "nota": "ChatGPT: encabezados ### Día N: X (Lunes), nombre en negritas y todo en la misma línea con \"– 4 series × 8–10 reps – Descanso: 90 seg – RIR 2\"; secciones finales Progresión/Descansos/Intensidad (RIR)/Nutrición; cardio opcional en un día; pregunta final",
+ "nombre": "Plan Torso–Pierna Hipertrofia (4 días)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Torso A",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca con barra",
+     "4",
+     "6–8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Press militar con mancuernas",
+     "3",
+     "8–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Jalón al pecho agarre neutro",
+     "3",
+     "10–12",
+     "75 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "12–15",
+     "45 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10–12",
+     "60 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12–15",
+     "60 seg",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Pierna A",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6–8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10–12",
+     "90 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Curl femoral acostado",
+     "3",
+     "10–12",
+     "60 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Elevación de talones de pie",
+     "4",
+     "12–15",
+     "45 seg",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Torso B",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Dominadas asistidas",
+     "4",
+     "6–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "8–12",
+     "90 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "10–12",
+     "75 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "10–12",
+     "60 seg",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna B",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "3",
+     "5",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Zancadas caminando",
+     "3",
+     "12",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "8–10",
+     "90 seg",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "12–15",
+     "60 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Abducción en máquina",
+     "3",
+     "15",
+     "45 seg",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Crunch en polea",
+     "3",
+     "12–15",
+     "45 seg",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 9
+}

@@ -1,0 +1,215 @@
+{
+ "nota": "Un ejercicio por línea con separadores mezclados (comas, guiones, barras | y /), \"Día N – Día (Nombre)\", campos de descanso a veces ausentes, sin indicaciones",
+ "nombre": "Programa Upper/Lower (4 días)",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Upper",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press militar",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Jalón neutro",
+     "3",
+     "10-12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps con barra Z",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps sobre la cabeza",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Lower",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Prensa",
+     "3",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Upper",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con mancuernas",
+     "4",
+     "8-10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en banco",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Lower",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "3",
+     "5",
+     "3 min",
+     "",
+     ""
+    ],
+    [
+     "Zancada caminando",
+     "3",
+     "12 por pierna",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha lateral",
+     "3",
+     "30 s por lado",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 0
+}

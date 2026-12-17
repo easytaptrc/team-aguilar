@@ -1,0 +1,278 @@
+{
+ "nota": "Copilot: split Push/Pull/Legs de 6 días con \"Día 4: Descanso activo\" (sin ejercicios, sin cardio), tablas con columnas # | Ejercicio | Series x Reps | RIR | Descanso (RIR \"-\" en blanco, \"0-1\", \"10 c/lado\"), días sin día de la semana, indicaciones finales",
+ "nombre": "Plan PPL 6 días",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "Push",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "8-10",
+     "90 s",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Press militar",
+     "3",
+     "8-10",
+     "90 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "12-15",
+     "45 s",
+     "RIR 0-1",
+     ""
+    ],
+    [
+     "Fondos",
+     "3",
+     "8-12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12-15",
+     "60 s",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Pull",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 s",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Jalón con agarre cerrado",
+     "3",
+     "10-12",
+     "75 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Remo unilateral con mancuerna",
+     "3",
+     "10 c/lado",
+     "60 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15-20",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Curl inclinado",
+     "3",
+     "10-12",
+     "60 s",
+     "RIR 0-1",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Legs",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10-12",
+     "90 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "10-12",
+     "60 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "12-15",
+     "60 s",
+     "RIR 0-1",
+     ""
+    ],
+    [
+     "Pantorrilla de pie",
+     "4",
+     "12-15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Push",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press inclinado con barra",
+     "4",
+     "6-8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Press de hombro con mancuernas",
+     "3",
+     "8-10",
+     "90 s",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Cruces en polea",
+     "3",
+     "12-15",
+     "60 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Elevaciones laterales en polea",
+     "3",
+     "15",
+     "45 s",
+     "RIR 0-1",
+     ""
+    ],
+    [
+     "Press francés",
+     "3",
+     "10-12",
+     "60 s",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Pull",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Remo en T",
+     "4",
+     "8-10",
+     "90 s",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "4",
+     "8-12",
+     "90 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Pullover en polea",
+     "3",
+     "12-15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Pájaros",
+     "3",
+     "15",
+     "45 s",
+     "RIR 1",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "10-12",
+     "60 s",
+     "RIR 1",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 3
+}

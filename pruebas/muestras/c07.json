@@ -1,0 +1,197 @@
+{
+ "nota": "Claude: solo 'Día 1…7' (Día 3 descanso activo, 'Día 6 y 7' descanso total, sin días de la semana); viñetas con separador '—' y '@ 85 % RM', 'RPE 8', 'tempo' inline; %RM, rest-pause",
+ "nombre": "Programa de Fuerza (Powerbuilding) — 4 días",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "Día 1: Sentadilla pesada + accesorios",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "5",
+     "3",
+     "4 min",
+     "85 % RM",
+     ""
+    ],
+    [
+     "Sentadilla con pausa",
+     "3",
+     "5",
+     "3 min",
+     "70 % RM + tempo 2-2-1",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 s",
+     "",
+     "controla la bajada 3 segundos"
+    ],
+    [
+     "Plancha con lastre",
+     "3",
+     "30 seg",
+     "",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 2: Banca pesada + empuje",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press de banca",
+     "5",
+     "3",
+     "4 min",
+     "85 % RM",
+     ""
+    ],
+    [
+     "Press de banca agarre cerrado",
+     "3",
+     "6",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo con pecho apoyado",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12",
+     "60 s",
+     "rest-pause en la última serie",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 3: Descanso activo",
+   "tipo": "activo",
+   "cardio": true,
+   "ejercicios": []
+  },
+  {
+   "dias": [],
+   "nombre": "Día 4: Peso muerto + espalda",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Peso muerto convencional",
+     "5",
+     "3",
+     "4 min",
+     "85 % RM",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8",
+     "2 min",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Dominadas lastradas",
+     "4",
+     "6",
+     "2 min",
+     "",
+     "Peso sugerido: 10 kg"
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 5: Hombro y brazos",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Press militar de pie",
+     "5",
+     "5",
+     "3 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 s",
+     "drop set en la última serie",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [],
+   "nombre": "Día 6 y 7: Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 5
+}

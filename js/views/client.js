@@ -15,7 +15,7 @@ import {
 } from "../metrics.js";
 import { exportPlan } from "../docs.js";
 import { DAYS_ORDER, DAY_LABEL, normalizeDiet, normalizeRoutine, dayKeyOf } from "../plan-model.js";
-import { sessionHTML, bindSession, notesHTML, protocolKind, weekStripHTML, bindWeekStrip } from "../plan-view.js";
+import { sessionHTML, bindSession, notesHTML, protocolKind, weekStripHTML, bindWeekStrip, musclesHTML, guidesHTML } from "../plan-view.js";
 import { mountPdfViewer } from "../pdfplan.js";
 import { GROUPS, byGroup, imgOf, groupVideoHTML, bindVideos, exerciseCardHTML, bindExerciseButtons, matchExercise } from "../exercises.js";
 import { maybePromptNotifications, enableNotifications } from "../reminders.js";
@@ -199,14 +199,14 @@ const SECTIONS = {
     const pdf = d?.pdf ? `<div class="card reveal mt" data-pdfview></div>` : "";
     if (!n.tabs.length) C.innerHTML = pdf || `<div class="card center reveal"><p class="muted">Tu coach aún no asigna tu entrenamiento.</p><div class="mt-s">${wa(S, { label: "Escribir a mi coach", text: "¿Me ayudas con mi rutina?" })}</div></div>`;
     else {
-      C.innerHTML = `<div data-strip></div><div class="card" data-day-body></div>
-        ${n.notes.trim() ? `<div class="card reveal mt">${notesHTML("Indicaciones generales", n.notes)}</div>` : ""}
+      C.innerHTML = `${n.name.trim() ? `<p class="pv-proto center mb-s">${esc(n.name)}</p>` : ""}<div data-strip></div><div class="card" data-day-body></div>
+        ${guidesHTML(n) ? `<div class="card reveal mt"><h3 class="h3">Indicaciones del programa</h3>${guidesHTML(n)}</div>` : ""}
         <a href="#/app/ejercicios" class="card link-card reveal mt">${icon("grid")}<span class="grow"><b>Biblioteca de ejercicios</b><small>Cómo se hace cada ejercicio</small></span>${icon("chevron")}</a>
         <div class="btn-row mt reveal"><button class="btn btn-ghost" data-pdf>${icon("download")} Descargar PDF</button><button class="btn btn-ghost" data-xlsx>${icon("download")} Excel</button></div>${pdf}`;
       const pick = (k) => {
         const strip = $("[data-strip]", C); strip.innerHTML = weekStripHTML(n, k, today); bindWeekStrip(strip, pick);
         const s = n.tabs.find((x) => x.id === n.week[k]), box = $("[data-day-body]", C);
-        box.innerHTML = `<div class="pv-title"><small>${DAY_LABEL[k]}${k === today ? " · hoy" : ""}</small>${s ? `<h3 class="h3">${esc(s.name)}</h3>` : ""}</div>${sessionHTML(s)}`;
+        box.innerHTML = `<div class="pv-title"><small>${DAY_LABEL[k]}${k === today ? " · hoy" : ""}</small>${s ? `<h3 class="h3">${esc(s.name)}</h3>${musclesHTML(s)}` : ""}</div>${sessionHTML(s)}`;
         bindSession(box, k === today ? S.id : "", todayKey());
       };
       pick(DAYS_ORDER.includes(S.arg) ? S.arg : today);

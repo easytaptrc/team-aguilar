@@ -1,0 +1,119 @@
+{
+ "nota": "Emojis, \"DÍA 1/2/3\" SIN día de la semana, reps antes que series, descanso entre paréntesis, cardio dentro de la sesión 3, saludo y pregunta final, una indicación final",
+ "nombre": "",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "Piernas y glúteos",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla con mochila",
+     "4",
+     "15",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Puente de glúteo",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Zancadas alternas",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "3",
+     "20",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Pecho y brazos",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Flexiones",
+     "4",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Fondos en silla",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Flexiones diamante",
+     "3",
+     "8",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con botellas de agua",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Core y cardio",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Plancha",
+     "3",
+     "40 s",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Abdominales bicicleta",
+     "3",
+     "20",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Mountain climbers",
+     "3",
+     "30 s",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 1
+}

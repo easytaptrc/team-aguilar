@@ -1,0 +1,226 @@
+{
+ "nota": "Claude: semana DESORDENADA (jueves, lunes mañana, lunes tarde, miércoles, sábado) con lunes repetido en dos sesiones distintas; ejercicios numerados 'N × reps · descanso · técnica/Nota' con separador ·; superserie con título en negritas; cardio como sesión propia; descanso martes/viernes/domingo; indicaciones con viñetas",
+ "nombre": "Plan de 4 sesiones + cardio — Pérdida de grasa y tono",
+ "sesiones": [
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Pierna y glúteo",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla búlgara",
+     "3",
+     "10 por pierna",
+     "90 s",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "4",
+     "12",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano a una pierna",
+     "3",
+     "8 por lado",
+     "60 s",
+     "tempo 3-1-1",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "10",
+     "90 s",
+     "",
+     "pausa de 2 segundos arriba"
+    ],
+    [
+     "Abductores en máquina",
+     "3",
+     "20",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Empuje",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Press de banca",
+     "4",
+     "8",
+     "2 min",
+     "RPE 8",
+     ""
+    ],
+    [
+     "Press de hombro con mancuernas",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado en Smith",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "baja hasta casi tocar el pecho"
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 s",
+     "drop set en la última serie",
+     ""
+    ],
+    [
+     "Fondos en máquina asistida",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Tirón",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Jalón al pecho",
+     "4",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "10-12",
+     "75 s",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "10 por lado",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps con barra",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Curl martillo con cuerda",
+     "3",
+     "12",
+     "45 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Brazos y core",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Curl con barra Z",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Press francés con mancuerna",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Plancha lateral",
+     "3",
+     "30 s por lado",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Rueda abdominal",
+     "3",
+     "10",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas en banco",
+     "3",
+     "12",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Mountain climbers",
+     "3",
+     "40 s",
+     "30 s",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes",
+    "viernes",
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 4
+}

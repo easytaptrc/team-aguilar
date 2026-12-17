@@ -1,0 +1,99 @@
+{
+ "nota": "Ejercicios incompletos (sin reps, sin series), notas entre paréntesis en renglón aparte asignadas al ejercicio anterior, notas de sesión que no son ejercicios ni indicaciones del programa, cierre del chatbot sin signo de pregunta",
+ "nombre": "Rutina de mantenimiento",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "4",
+     "",
+     "",
+     "",
+     "Mantén el pecho arriba"
+    ],
+    [
+     "Press de banca",
+     "3",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "",
+     "12 por lado",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps",
+     "3",
+     "12",
+     "",
+     "",
+     "Sin balanceo"
+    ],
+    [
+     "Plancha",
+     "3",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto",
+     "3",
+     "5",
+     "",
+     "",
+     "Espalda neutra siempre"
+    ],
+    [
+     "Press militar",
+     "",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Dominadas",
+     "3",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 0
+}

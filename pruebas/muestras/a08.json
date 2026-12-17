@@ -1,0 +1,152 @@
+{
+ "nota": "Abreviaciones (mié, lun, jue, vie, sáb, dom, desc, reps, seg, c/, manc., Elev.), días en desorden (miércoles primero), misma sesión en dos días (\"Lun y jue\"), sábado cardio, domingo descanso. Notas generales en un solo renglón con 3 frases. Días esperados normalizados a nombre completo",
+ "nombre": "Rutina Pierna-Torso",
+ "sesiones": [
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Espalda y bíceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Remo c/barra",
+     "4",
+     "8",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Jalón",
+     "3",
+     "10",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl barra",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Pullover",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "lunes",
+    "jueves"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "4",
+     "8",
+     "2 min",
+     "",
+     ""
+    ],
+    [
+     "Prensa",
+     "3",
+     "12",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Elev. talones",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pecho y hombro",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "4",
+     "8",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado manc.",
+     "3",
+     "10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Elev. laterales",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Fondos",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Cardio libre",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 3
+}

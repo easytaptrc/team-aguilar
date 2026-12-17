@@ -1,0 +1,66 @@
+# Plan PPL 6 días
+
+Aquí tienes una estructura Push/Pull/Legs. Usa el RIR como guía de intensidad.
+
+### Día 1: Push
+
+| # | Ejercicio | Series x Reps | RIR | Descanso |
+|---|---|---|---|---|
+| 1 | Press banca | 4 x 6-8 | 2 | 2 min |
+| 2 | Press inclinado con mancuernas | 3 x 8-10 | 2 | 90 s |
+| 3 | Press militar | 3 x 8-10 | 1 | 90 s |
+| 4 | Elevaciones laterales | 4 x 12-15 | 0-1 | 45 s |
+| 5 | Fondos | 3 x 8-12 | - | 90 s |
+| 6 | Extensión de tríceps en polea | 3 x 12-15 | 1 | 60 s |
+
+### Día 2: Pull
+
+| # | Ejercicio | Series x Reps | RIR | Descanso |
+|---|---|---|---|---|
+| 1 | Dominadas | 4 x 6-8 | 2 | 2 min |
+| 2 | Remo con barra | 4 x 8-10 | 2 | 90 s |
+| 3 | Jalón con agarre cerrado | 3 x 10-12 | 1 | 75 s |
+| 4 | Remo unilateral con mancuerna | 3 x 10 c/lado | 1 | 60 s |
+| 5 | Face pull | 3 x 15-20 | - | 45 s |
+| 6 | Curl inclinado | 3 x 10-12 | 0-1 | 60 s |
+
+### Día 3: Legs
+
+| # | Ejercicio | Series x Reps | RIR | Descanso |
+|---|---|---|---|---|
+| 1 | Sentadilla | 4 x 6-8 | 2 | 2 min |
+| 2 | Peso muerto rumano | 3 x 8-10 | 2 | 2 min |
+| 3 | Prensa de pierna | 3 x 10-12 | 1 | 90 s |
+| 4 | Curl femoral | 3 x 10-12 | 1 | 60 s |
+| 5 | Extensión de cuádriceps | 3 x 12-15 | 0-1 | 60 s |
+| 6 | Pantorrilla de pie | 4 x 12-15 | - | 45 s |
+
+### Día 4: Descanso activo
+
+Movilidad de cadera y hombros y estiramientos suaves, 20 min. Sin cargas.
+
+### Día 5: Push
+
+| # | Ejercicio | Series x Reps | RIR | Descanso |
+|---|---|---|---|---|
+| 1 | Press inclinado con barra | 4 x 6-8 | 2 | 2 min |
+| 2 | Press de hombro con mancuernas | 3 x 8-10 | 2 | 90 s |
+| 3 | Cruces en polea | 3 x 12-15 | 1 | 60 s |
+| 4 | Elevaciones laterales en polea | 3 x 15 | 0-1 | 45 s |
+| 5 | Press francés | 3 x 10-12 | 1 | 60 s |
+
+### Día 6: Pull
+
+| # | Ejercicio | Series x Reps | RIR | Descanso |
+|---|---|---|---|---|
+| 1 | Remo en T | 4 x 8-10 | 2 | 90 s |
+| 2 | Jalón al pecho | 4 x 8-12 | 1 | 90 s |
+| 3 | Pullover en polea | 3 x 12-15 | - | 60 s |
+| 4 | Pájaros | 3 x 15 | 1 | 45 s |
+| 5 | Curl martillo | 3 x 10-12 | 1 | 60 s |
+
+**Progresión:** cuando completes el rango alto en todas las series, sube el peso entre 2 y 5%.
+**Deload:** cada 6 semanas baja el volumen a la mitad durante 7 días.
+**Cardio:** 2 sesiones de 20 min de zona 2 fuera de este programa.
+
+¿Te gustaría que agregue una versión para casa?

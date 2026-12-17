@@ -1,0 +1,227 @@
+{
+ "nota": "Todo en un solo párrafo por día (\"Lunes pecho: press banca 4x10, aperturas 3x12, fondos 3x15.\"), sin descansos por ejercicio (descanso general en indicaciones), sábado cardio y domingo descanso en una sola frase, nombres en minúsculas",
+ "nombre": "Rutina 5 días para principiante",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "pecho",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "press banca",
+     "4",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "aperturas",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "fondos",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "espalda",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "jalón al pecho",
+     "4",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "remo con barra",
+     "4",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "remo con mancuerna",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "curl de bíceps",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "sentadilla",
+     "4",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "prensa",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "curl femoral",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "pantorrillas",
+     "4",
+     "15",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "hombro",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "press militar",
+     "4",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "elevaciones laterales",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "pájaros",
+     "3",
+     "15",
+     "",
+     "",
+     ""
+    ],
+    [
+     "encogimientos",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "brazos",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "curl con barra",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "press francés",
+     "3",
+     "10",
+     "",
+     "",
+     ""
+    ],
+    [
+     "curl martillo",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ],
+    [
+     "extensión de tríceps",
+     "3",
+     "12",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "cardio",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 1
+}

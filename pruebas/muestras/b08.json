@@ -1,0 +1,207 @@
+{
+ "nota": "Campos en renglones sin etiqueta bajo el nombre (\"5 x 5\", \"3 min\", \"RM 75%\", \"Tempo 3010\", en orden variable), \"Peso sugerido: 20 kg\", \"8 c/pierna\", días \"Lunes – Pierna\" en negritas",
+ "nombre": "Programa de Fuerza Base",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "5",
+     "5",
+     "3 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8",
+     "2 min",
+     "Tempo 3010",
+     ""
+    ],
+    [
+     "Zancada reversa",
+     "3",
+     "10 c/pierna",
+     "90 s",
+     "",
+     "20 kg"
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 s",
+     "Tempo 3010",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Empuje",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca",
+     "5",
+     "5",
+     "3 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Press militar",
+     "3",
+     "8",
+     "2 min",
+     "Tempo 3010",
+     ""
+    ],
+    [
+     "Fondos",
+     "3",
+     "10",
+     "90 s",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 s",
+     "",
+     "8 kg"
+    ],
+    [
+     "Extensión de tríceps",
+     "3",
+     "12",
+     "60 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Tracción",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto",
+     "3",
+     "5",
+     "3 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "6",
+     "2 min",
+     "RM 75%",
+     ""
+    ],
+    [
+     "Dominadas",
+     "4",
+     "6",
+     "2 min",
+     "Tempo 3010",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60 s",
+     "",
+     "20 kg"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Pierna y glúteo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla frontal",
+     "4",
+     "6",
+     "2 min",
+     "RM 70%",
+     ""
+    ],
+    [
+     "Hip thrust",
+     "4",
+     "8",
+     "90 s",
+     "",
+     "20 kg"
+    ],
+    [
+     "Sentadilla búlgara",
+     "3",
+     "8 c/pierna",
+     "90 s",
+     "Tempo 3010",
+     ""
+    ],
+    [
+     "Abducción en máquina",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ],
+    [
+     "Crunch",
+     "3",
+     "15",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 3
+}

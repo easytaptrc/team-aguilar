@@ -1,0 +1,87 @@
+{
+ "nota": "Programa corto (6 ejercicios) de Claude: sesión \"Lunes, miércoles y viernes\" con tres días, \"**1. Sentadilla** – 3 series de 15 repeticiones – 45 seg de descanso\", plancha con \"30 seg\", martes/jueves caminata (cardio sin ejercicios), \"Sábado y domingo\" descanso",
+ "nombre": "Rutina Express 20 minutos",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes",
+    "miércoles",
+    "viernes"
+   ],
+   "nombre": "Cuerpo completo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla con peso corporal",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Flexiones",
+     "3",
+     "10",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Remo con mochila",
+     "3",
+     "12",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Puente de glúteos",
+     "3",
+     "15",
+     "30 seg",
+     "",
+     ""
+    ],
+    [
+     "Zancadas",
+     "2",
+     "10 c/pierna",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "30 seg",
+     "30 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes",
+    "jueves"
+   ],
+   "nombre": "Caminata",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "sábado",
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 2
+}

@@ -1,0 +1,14 @@
+Aquí está tu rutina en formato tabla, lista para pegar en Excel:
+
+Día	Ejercicio	Series	Reps	Descanso	Notas
+Lunes	Sentadilla	4	8	2 min	Profundidad paralela
+Lunes	Press de banca	4	8	2 min	
+Lunes	Remo con barra	3	10	90 s	
+Lunes	Plancha	3	45 s	45 s	
+Miércoles	Peso muerto	3	5	3 min	Sin rebotar la barra
+Miércoles	Press militar	3	8	90 s	
+Miércoles	Dominadas	3	6-8	90 s	Asistidas si es necesario
+Viernes	Prensa de pierna	4	12	90 s	
+Viernes	Press inclinado con mancuernas	3	10	90 s	
+Viernes	Jalón al pecho	3	12	60 s	
+Viernes	Cardio – bicicleta 20 min				Zona 2

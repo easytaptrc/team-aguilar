@@ -1,0 +1,210 @@
+{
+ "nota": "Gemini/ChatGPT: rutina en casa con ligas; cita motivacional; ejercicios numerados con 'N series de X repeticiones (descanso N segundos)' y sub-viñetas Técnica/Consejo/Alternativa/Notas (varias notas largas unidas con ' · '); reinicia numeración por día; cardio final con cuerda; fin de semana juntos; indicaciones numeradas con negritas",
+ "nombre": "RUTINA EN CASA CON LIGAS Y PESO CORPORAL — 4 DÍAS",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Tren superior (empuje)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Flexiones estándar",
+     "4",
+     "8-15",
+     "90 segundos",
+     "Tempo 3-1-1",
+     "Si no llegas a 8 repeticiones, hazlas con las rodillas apoyadas y mantén el cuerpo alineado como una tabla desde la cabeza hasta las rodillas; no dejes caer la cadera ni levantes los glúteos. · Alternativa: Flexiones inclinadas con las manos sobre una silla o el sillón."
+    ],
+    [
+     "Flexiones diamante",
+     "3",
+     "6-12",
+     "90 segundos",
+     "RIR 2",
+     ""
+    ],
+    [
+     "Press de hombro con liga",
+     "3",
+     "12-15",
+     "60 segundos",
+     "",
+     "Pisa la liga con ambos pies y no arquees la espalda baja."
+    ],
+    [
+     "Fondos en silla",
+     "3",
+     "10-15",
+     "60 segundos",
+     "",
+     "Asegúrate de que la silla esté pegada a la pared para que no se resbale."
+    ],
+    [
+     "Extensión de tríceps con liga",
+     "3",
+     "15",
+     "45 segundos",
+     "Rest-pause en la última serie",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Tren superior (tirón)",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Remo con liga sentado",
+     "4",
+     "12-15",
+     "75 segundos",
+     "",
+     "Piensa en llevar los codos hacia atrás, no las manos."
+    ],
+    [
+     "Superman",
+     "3",
+     "12",
+     "45 segundos",
+     "Tempo 1-2-1",
+     "Mantén 2 segundos arriba en cada repetición."
+    ],
+    [
+     "Curl de bíceps con liga",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo invertido bajo la mesa",
+     "3",
+     "8-12",
+     "90 segundos",
+     "RPE 8",
+     "Usa una mesa resistente y comprueba que aguante tu peso antes de empezar. · Alternativa: Remo con toalla colgada de una puerta cerrada."
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso activo",
+   "tipo": "activo",
+   "cardio": false,
+   "ejercicios": []
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Piernas y glúteos",
+   "tipo": "entreno",
+   "cardio": false,
+   "ejercicios": [
+    [
+     "Sentadilla con salto",
+     "4",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Sentadilla búlgara con silla",
+     "3",
+     "10 por pierna",
+     "75 segundos",
+     "Tempo 3-0-1",
+     ""
+    ],
+    [
+     "Puente de glúteo con liga",
+     "4",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Zancada reversa",
+     "3",
+     "12 por pierna",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones a una pierna",
+     "3",
+     "15 por lado",
+     "45 segundos",
+     "",
+     "Apóyate en la pared solo con las yemas de los dedos."
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Core y cardio",
+   "tipo": "entreno",
+   "cardio": true,
+   "ejercicios": [
+    [
+     "Plancha",
+     "3",
+     "45 seg",
+     "30 segundos",
+     "",
+     ""
+    ],
+    [
+     "Mountain climbers",
+     "3",
+     "40 seg",
+     "30 segundos",
+     "",
+     ""
+    ],
+    [
+     "Bicicleta abdominal",
+     "3",
+     "20",
+     "30 segundos",
+     "",
+     ""
+    ],
+    [
+     "Burpees",
+     "4",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "dias": [
+    "sábado",
+    "domingo"
+   ],
+   "nombre": "Descanso total",
+   "tipo": "descanso",
+   "cardio": false,
+   "ejercicios": []
+  }
+ ],
+ "indicaciones": 4
+}

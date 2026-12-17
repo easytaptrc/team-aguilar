@@ -1,0 +1,84 @@
+{
+ "nota": "Estilo Claude: citas (>), separadores ---, emojis, tabla con \"Series × Reps\" combinados, sesión en dos días (\"Lunes y jueves\"), celda \"—\" = sin nota, cardio dentro de sesión B con negritas, indicaciones al inicio (cita de 2 renglones) y al final",
+ "nombre": "",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes",
+    "jueves"
+   ],
+   "nombre": "Cuerpo completo",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla goblet",
+     "3",
+     "12",
+     "60 s",
+     "",
+     "Codos dentro de rodillas"
+    ],
+    [
+     "Press con mancuernas en banco",
+     "3",
+     "10",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "12 por lado",
+     "60 s",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 s",
+     "",
+     "Espalda recta"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Core y cardio",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dead bug",
+     "3",
+     "10 por lado",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "40 s",
+     "30 s",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas",
+     "3",
+     "12",
+     "45 s",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 4
+}

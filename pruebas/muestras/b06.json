@@ -1,0 +1,181 @@
+{
+ "nota": "Formato \"Series: 3 Repeticiones: 12 Descanso: 60 segundos\" todo en una línea sin separadores, viñetas •, tres días de cuerpo completo (lunes/miércoles/viernes), calentamiento y enfriamiento como líneas (no ejercicios), plancha con \"30 segundos\", \"10 c/pierna\", progresión por semanas en indicaciones",
+ "nombre": "Programa Principiante Cuerpo Completo",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Cuerpo completo A",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla goblet",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press de pecho con mancuernas",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo con mancuerna",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Puente de glúteos",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press Arnold",
+     "3",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "30 segundos",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Cuerpo completo B",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Peso muerto rumano con mancuernas",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press militar con mancuernas",
+     "3",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Zancadas",
+     "3",
+     "10 c/pierna",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl de bíceps",
+     "3",
+     "12",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps sobre la cabeza",
+     "3",
+     "12",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Cuerpo completo C",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Prensa de pierna",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Flexiones inclinadas",
+     "3",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Crunch",
+     "3",
+     "20",
+     "30 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 4
+}

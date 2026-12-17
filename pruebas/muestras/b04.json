@@ -1,0 +1,271 @@
+{
+ "nota": "Gemini: tablas Markdown con columnas Ejercicio | Descanso | Series | Reps | Notas, secciones Calentamiento / Parte principal / Cardio / Enfriamiento en cada día, \"Objetivo del día:\", \"Duración:\", \"Grupos musculares:\", días \"Día N\" sin día de la semana, cardio solo en algunos días, indicaciones al final (Progresión y Técnicas avanzadas)",
+ "nombre": "Plan Hipertrofia Bro Split – 5 días",
+ "sesiones": [
+  {
+   "dias": [],
+   "nombre": "Pecho y Tríceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press banca plano",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     "Escápulas atrás y pecho arriba"
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10-12",
+     "90 seg",
+     "",
+     "Codos a 45°"
+    ],
+    [
+     "Aperturas en máquina",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Fondos en paralelas",
+     "3",
+     "10",
+     "90 seg",
+     "",
+     "Inclina el torso para más pecho"
+    ],
+    [
+     "Press francés",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps en polea",
+     "3",
+     "12-15",
+     "45 seg",
+     "",
+     "Controla la bajada"
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Espalda y Bíceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6-10",
+     "2 min",
+     "",
+     "Si no llegas, usa banda"
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Jalón al pecho",
+     "3",
+     "10-12",
+     "75 seg",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra Z",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "45 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla trasera",
+     "4",
+     "6-8",
+     "2 min",
+     "",
+     "Profundidad hasta paralelo"
+    ],
+    [
+     "Prensa de pierna",
+     "4",
+     "10-12",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "8-10",
+     "2 min",
+     "",
+     "Espalda neutra"
+    ],
+    [
+     "Curl femoral sentado",
+     "3",
+     "12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Extensión de cuádriceps",
+     "3",
+     "12-15",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 seg",
+     "",
+     "Pausa de 1 seg arriba"
+    ]
+   ],
+   "cardio": true
+  },
+  {
+   "dias": [],
+   "nombre": "Hombros y Abdomen",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar con mancuernas",
+     "4",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "12-15",
+     "45 seg",
+     "",
+     "Sin balanceo"
+    ],
+    [
+     "Pájaros en máquina",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Crunch en polea",
+     "3",
+     "15",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Elevación de piernas colgado",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [],
+   "nombre": "Brazos y Puntos Débiles",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Curl predicador",
+     "3",
+     "10-12",
+     "60 seg",
+     "",
+     ""
+    ],
+    [
+     "Press cerrado",
+     "3",
+     "8-10",
+     "90 seg",
+     "",
+     ""
+    ],
+    [
+     "Curl concentrado",
+     "3",
+     "12",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Extensión de tríceps con mancuerna",
+     "3",
+     "12",
+     "45 seg",
+     "",
+     ""
+    ],
+    [
+     "Face pull",
+     "3",
+     "15-20",
+     "45 seg",
+     "",
+     "Hombros atrás"
+    ]
+   ],
+   "cardio": true
+  }
+ ],
+ "indicaciones": 6
+}

@@ -1,0 +1,234 @@
+{
+ "nota": "Resumen semanal al inicio (lista día: nombre sin ejercicios) seguido del detalle; el resumen NO debe duplicar sesiones. Descansos totales, sábado cardio, indicaciones al final con encabezado",
+ "nombre": "Programa de 12 semanas – Fase de volumen",
+ "sesiones": [
+  {
+   "dias": [
+    "lunes"
+   ],
+   "nombre": "Pecho y tríceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press de banca plano",
+     "4",
+     "8",
+     "2 minutos",
+     "",
+     ""
+    ],
+    [
+     "Press inclinado con mancuernas",
+     "3",
+     "10",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Cruces en polea",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Press francés",
+     "3",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Jalón de tríceps con cuerda",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "martes"
+   ],
+   "nombre": "Espalda y bíceps",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Dominadas",
+     "4",
+     "6",
+     "2 minutos",
+     "",
+     ""
+    ],
+    [
+     "Remo con barra",
+     "4",
+     "8",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Remo en polea baja",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl con barra",
+     "3",
+     "10",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl martillo",
+     "3",
+     "12",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "miércoles"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "jueves"
+   ],
+   "nombre": "Pierna",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Sentadilla",
+     "4",
+     "8",
+     "2 minutos",
+     "",
+     ""
+    ],
+    [
+     "Peso muerto rumano",
+     "3",
+     "10",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Prensa de pierna",
+     "3",
+     "12",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Curl femoral",
+     "3",
+     "12",
+     "60 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevación de talones",
+     "4",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "viernes"
+   ],
+   "nombre": "Hombro y abdomen",
+   "tipo": "entreno",
+   "ejercicios": [
+    [
+     "Press militar con barra",
+     "4",
+     "8",
+     "90 segundos",
+     "",
+     ""
+    ],
+    [
+     "Elevaciones laterales",
+     "4",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Pájaros con mancuernas",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Crunch en polea",
+     "3",
+     "15",
+     "45 segundos",
+     "",
+     ""
+    ],
+    [
+     "Plancha",
+     "3",
+     "45 segundos",
+     "30 segundos",
+     "",
+     ""
+    ]
+   ],
+   "cardio": false
+  },
+  {
+   "dias": [
+    "sábado"
+   ],
+   "nombre": "Cardio",
+   "tipo": "cardio",
+   "ejercicios": [],
+   "cardio": true
+  },
+  {
+   "dias": [
+    "domingo"
+   ],
+   "nombre": "Descanso",
+   "tipo": "descanso",
+   "ejercicios": [],
+   "cardio": false
+  }
+ ],
+ "indicaciones": 2
+}
