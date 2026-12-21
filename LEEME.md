@@ -113,9 +113,20 @@ firebase deploy --only functions:nutritionImport --project ssas-pos --account ea
 Solo staff (director o coach), máximo 40 lecturas por persona al día y 60,000 caracteres por texto. Si la función no está publicada,
 el importador solo muestra «Lectura automática (sin costo)». Requiere plan Blaze (de pago por uso) y saldo en la cuenta de la API.
 
+**Contador «Comiste algo fuera del plan»** — ya no empieza en cero: muestra «Del plan» (comidas completadas) + «Fuera del plan» = «Total del día»
+(p. ej. 1,800 + 300 = 2,100). El mismo total se ve en «Mi día», en el Diario del coach, en Diarios de comida y en Adherencia.
+Cada día de la gráfica de 7 días se compara con la meta de SU protocolo (día alto, bajo, descanso…).
+
+**Calendario de checks por cliente** — Cliente → Seguimiento → «Programar checks» (director y coach del cliente):
+fecha del próximo check (solo ese check; la frecuencia no cambia) y frecuencia habitual (1–90 días, o la general).
+Si solo cambias la frecuencia, la fecha se recalcula sola. «Quitar la fecha manual» vuelve al cálculo automático.
+Campos en `members/{id}`: `checkEvery`, `nextCheckOn` (AAAA-MM-DD) y `nextCheckBase`; lógica en `js/check-schedule.js`.
+Las tareas «Check por enviar / no enviado» y el semáforo de riesgo respetan la fecha programada.
+
 **Publicar los cambios:** el sitio se publica con commit + push a `main`. Las reglas aparte:
 `firebase deploy --only firestore:rules --project ssas-pos --account easytaptrc@gmail.com`.
-Volver atrás: reglas anteriores en `respaldo-firebase/firestore.rules.antes-nutricion-v2-20261217`; sitio con `git revert` del commit.
+Las Cloud Functions (si están activas) aparte: `firebase deploy --only functions:deleteMemberAuth,functions:backups --project ssas-pos --account easytaptrc@gmail.com`.
+Volver atrás: reglas anteriores en `respaldo-firebase/firestore.rules.antes-checks-20261220` (y antes `…antes-nutricion-v2-20261217`); sitio con `git revert` del commit.
 
 ## Lo nuevo de Team Aguilar (versión 1)
 
@@ -165,8 +176,9 @@ En iPhone las notificaciones requieren instalar la app en la pantalla de inicio 
 ## Pruebas automáticas
 ```
 firebase emulators:start --only auth,firestore --project ssas-pos
-cd pruebas && npm install && node reglas.test.mjs     (262 pruebas de seguridad)
+cd pruebas && npm install && node reglas.test.mjs     (283 pruebas de seguridad)
 node pruebas/nutricion.test.mjs                        (nutrición 2.0: opciones, registro, súper, adherencia, migración, IA)
+node pruebas/checks.test.mjs                           (calendario de checks: fecha manual, frecuencia, riesgo)
 node pruebas/planes.test.mjs                           (lector de planes, protocolos y semana)
 node pruebas/entrenamiento.test.mjs                    (importar programas de entrenamiento: formatos, campos, avisos)
 node pruebas/imports.mjs                               (revisa que todos los módulos importen bien)

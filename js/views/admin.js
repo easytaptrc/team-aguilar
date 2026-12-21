@@ -1,7 +1,7 @@
 // 4. PANEL DEL EQUIPO (director / coach / asistente) — coaching online. Ver docs/DISENO-v2.md
 import {
   auth, db, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit,
-  onSnapshot, serverTimestamp, Timestamp, runTransaction, writeBatch, increment, signInWithEmailAndPassword, signOut,
+  onSnapshot, serverTimestamp, Timestamp, runTransaction, writeBatch, increment, signInWithEmailAndPassword, signOut, deleteField,
   AUTH_DOMAIN, isAdminUser, registerPush,
 } from "../firebase.js";
 import {
@@ -17,7 +17,8 @@ import {
 import { backupSection } from "./backup.js";
 import { coachFoodSection, coachDiarioTab } from "../nutrition-admin.js";
 import { ME, can, loadRole, roleLabel, ROLES } from "../roles.js";
-import { classify, CLIENT_STATUS, statusBadge, riskReasons, nextCheckKey, paidUntilKey, todayKey, addDays, daysBetween, checkEvery, automationCfg, AUTOMATION_DEFAULTS } from "../coaching.js";
+import { classify, CLIENT_STATUS, statusBadge, riskReasons, nextCheckKey, nextCheckInfo, lastCheckMs, paidUntilKey, todayKey, addDays, daysBetween, checkEvery, automationCfg, AUTOMATION_DEFAULTS } from "../coaching.js";
+import { readSchedule } from "../check-schedule.js";
 import { listenTasks, runAutomation, agendaHTML, bindTaskRows, isForToday, isLate, pendientesSection, taskDialog, taskRowHTML, loadDoneTasks, TASK_TYPES } from "../tasks.js";
 import { listenStaff, equipoSection } from "../staff.js";
 import { plantillasSection } from "../templates.js";
@@ -516,7 +517,7 @@ const SECTIONS = {
           <td>${statusBadge(st)}</td>
           <td class="small">${esc(m.coachName || "—")}</td>
           <td class="small">${esc(m.plan || m.service || "—")}${paid ? `<small class="block ${paid < today ? "txt-err" : daysBetween(today, paid) <= automationCfg().renewNoticeDays ? "txt-warn" : "muted"}">vence ${fmtDate(paid)}</small>` : ""}</td>
-          <td class="small">${m.uid ? `<span class="${next < today ? "txt-err" : next === today ? "txt-warn" : ""}">${fmtDate(next)}</span><small class="block muted">cada ${checkEvery(m)} días</small>` : "—"}</td>
+          <td class="small">${m.uid ? `<span class="${next < today ? "txt-err" : next === today ? "txt-warn" : ""}">${fmtDate(next)}</span><small class="block muted">cada ${checkEvery(m)} días${nextCheckInfo(m).manual ? " · reprogramado" : ""}</small>` : "—"}</td>
           <td class="actions">${waBtn(m, `Hola ${firstName(m)} 👋`)}
             <a class="icon-btn sm" href="#/admin/cliente/${esc(m.id)}/seguimiento" aria-label="Seguimiento" title="Seguimiento">${icon("list")}</a>
             <a class="icon-btn sm" href="#/admin/cliente/${esc(m.id)}/datos" aria-label="Ficha" title="Ficha">${icon("edit")}</a></td></tr>`;
@@ -729,6 +730,63 @@ const SECTIONS = {
 };
 
 /* ---------- Pestañas del detalle de cliente ---------- */
+
+/** Programar checks de un cliente: fecha del próximo check (solo ese) y frecuencia habitual. Ver js/check-schedule.js */
+function checkScheduleDialog(S, m, onSaved) {
+  const today = todayKey(), cur = nextCheckInfo(m), general = automationCfg().checkEveryDays;
+  const d = modal(`<h3 class="h3">Programar checks</h3><p class="muted small">${esc(m.name)} · próximo check: <b>${fmtDate(cur.date)}</b>${cur.manual ? " (reprogramado)" : ""} · cada ${checkEvery(m)} días.</p>
+    <form class="form" novalidate>
+      <label class="field"><span>Fecha del próximo check</span><input class="inp" type="date" name="date" min="${today}" value="${cur.date < today ? today : cur.date}"></label>
+      <label class="field"><span>Frecuencia: checks cada (días)</span><input class="inp" type="number" name="every" min="1" max="90" step="1" inputmode="numeric" value="${m.checkEvery || ""}" placeholder="${general} (general)"></label>
+      <div class="row gap-s wrap" role="group" aria-label="Frecuencias comunes">${[7, 14, 21, 28, 30].map((n) => `<button type="button" class="btn btn-ghost sm" data-every="${n}">${n} días</button>`).join("")}</div>
+      <p class="small muted" data-prev aria-live="polite"></p>
+      <button class="btn btn-metal w100">${icon("check")} Guardar</button>
+      ${cur.manual ? `<button type="button" class="btn btn-ghost w100" data-auto>Quitar la fecha manual (volver al cálculo automático)</button>` : ""}
+    </form>`);
+  const f = $("form", d.el), pv = $("[data-prev]", d.el);
+  // Fecha automática con la frecuencia escrita (sin fecha manual)
+  const autoDate = () => nextCheckInfo({ ...m, checkEvery: f.every.value || null, nextCheckOn: null }).date;
+  const shown = (k) => (k < today ? today : k);
+  // La fecha es manual solo si el coach la eligió (o ya estaba reprogramada); si solo cambia la frecuencia, la fecha se recalcula
+  let touched = cur.manual;
+  const isManual = () => touched && !!f.date.value && f.date.value !== autoDate();
+  const preview = () => {
+    const n = Number(f.every.value) || general, date = f.date.value, a = autoDate();
+    pv.innerHTML = !date ? "" : !isManual()
+      ? `Próximo check: <b>${fmtDate(a)}</b>${a < today ? " (ya va atrasado: elige una fecha para reprogramarlo)" : " (cálculo automático)"}. Después, cada ${n} días a partir del día en que lo envíe.`
+      : `Solo se mueve el próximo check al <b>${fmtDate(date)}</b>. Cuando lo envíe, se vuelve a contar cada ${n} días desde ese día.`;
+  };
+  const everyChanged = () => { if (!touched) f.date.value = shown(autoDate()); preview(); };
+  f.date.addEventListener("input", () => { touched = true; preview(); });
+  f.every.addEventListener("input", everyChanged);
+  preview();
+  $$("[data-every]", d.el).forEach((b) => (b.onclick = () => { f.every.value = b.dataset.every; everyChanged(); }));
+  const save = async (patch, msg) => {
+    try {
+      await updateDoc(doc(db, "members", m.id), patch);
+      const snap = await getDoc(doc(db, "members", m.id)).catch(() => null);
+      const fresh = snap?.exists() ? { ...m, ...snap.data(), id: m.id } : m;
+      if (!snap?.data()?.nextCheckOn) delete fresh.nextCheckOn;
+      if (!snap?.data()?.checkEvery) delete fresh.checkEvery;
+      S.members.set(m.id, fresh);
+      toast(msg); d.close(); onSaved?.(fresh);
+      runAutomation(S, { force: true }).catch(() => {}); // actualiza «Check por enviar / no enviado» con la fecha nueva
+    } catch (err) { console.error(err); toast(err.code === "permission-denied" ? "No tienes permiso para cambiar este cliente" : "No se pudo guardar", "err"); }
+  };
+  $("[data-auto]", d.el)?.addEventListener("click", () => save({ nextCheckOn: deleteField(), nextCheckBase: deleteField() }, "Fecha automática restaurada"));
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const every = f.every.value.trim(), date = f.date.value, manual = isManual();
+    // lastCheckAt al momento de guardar (si el cliente envió un check con el diálogo abierto, la fecha manual aplica al siguiente)
+    const r = readSchedule({ date, every, today, lastMs: lastCheckMs(S.members.get(m.id) || m), keepManual: manual });
+    if (r.error) return toast(r.error, "err");
+    const patch = { ...r.data };
+    if (!every) patch.checkEvery = deleteField();
+    if (!manual) { patch.nextCheckOn = deleteField(); patch.nextCheckBase = deleteField(); }
+    save(patch, manual ? `Próximo check: ${fmtDate(date)}` : "Checks programados");
+  };
+}
+
 const CTABS = {
   async datos(c, S, m) {
     const st = effectiveStatus(m);
@@ -879,15 +937,16 @@ const CTABS = {
 
   async seguimiento(c, S, m) {
     const today = todayKey(), a = automationCfg();
-    const st = classify(m), why = riskReasons(m), paid = paidUntilKey(m), next = nextCheckKey(m);
+    const st = classify(m), why = riskReasons(m), paid = paidUntilKey(m), nci = nextCheckInfo(m), next = nci.date;
     const open = (S.tasks || []).filter((t) => t.memberId === m.id).sort((x, y) => (x.due || "").localeCompare(y.due || ""));
     const coaches = (S.staff || []).filter((x) => (x.role === "coach" || x.role === "admin") && x.active !== false);
     c.innerHTML = `<div class="grid-side">
       <div class="stack">
         <div class="card reveal"><div class="row between wrap gap"><h3 class="h3">Estado</h3>${statusBadge(st)}</div>
           ${why.length ? `<p class="small txt-warn">${esc(why.join(" · "))}</p>` : ""}
-          <div class="kv"><span>Próximo check</span><b class="${next < today ? "txt-err" : ""}">${m.uid ? fmtDate(next) : "Cuando active su cuenta"}</b></div>
-          <div class="kv"><span>Frecuencia</span><b>cada ${checkEvery(m)} días</b></div>
+          <div class="kv"><span>Próximo check</span><b class="${next < today ? "txt-err" : ""}">${m.uid ? fmtDate(next) : "Cuando active su cuenta"}${m.uid && nci.manual ? ` <small class="muted">(reprogramado)</small>` : ""}</b></div>
+          <div class="kv"><span>Frecuencia</span><b>cada ${checkEvery(m)} días${m.checkEvery ? "" : ` <small class="muted">(general)</small>`}</b></div>
+          ${can("checks.review") ? `<button type="button" class="btn btn-ghost w100 mt-s" data-sched>${icon("calendar")} Programar checks</button>` : ""}
           <div class="kv"><span>Último check</span><b>${m.lastCheckAt ? fmtDate(m.lastCheckAt) : "—"}</b></div>
           <div class="kv"><span>Vencimiento</span><b class="${paid && paid < today ? "txt-err" : paid && daysBetween(today, paid) <= a.renewNoticeDays ? "txt-warn" : ""}">${paid ? fmtDate(paid) : "—"}</b></div>
           <div class="kv"><span>Plan</span><b>${esc(m.plan || m.service || "—")}</b></div>
@@ -904,6 +963,7 @@ const CTABS = {
     </div>`;
     bindTaskRows($("[data-open]", c), open);
     $("[data-ntask]", c).onclick = () => taskDialog(S, { memberId: m.id });
+    $("[data-sched]", c)?.addEventListener("click", () => checkScheduleDialog(S, m, (fresh) => CTABS.seguimiento(c, S, fresh).then(() => enhance(c))));
     $("[data-coach]", c)?.addEventListener("change", async (e) => {
       const x = coaches.find((y) => y.uid === e.target.value);
       try {

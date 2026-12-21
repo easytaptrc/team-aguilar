@@ -1,7 +1,7 @@
 // Checks (evaluaciones periódicas): el cliente los envía desde su app y el coach los revisa.
 // Datos: members/{id}/checks/{checkId} — ver docs/DISENO-v2.md §2.
 import { auth, db, doc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp } from "./firebase.js";
-import { CONFIG, $, $$, esc, icon, toast, modal, setBusy, notify, compressImage, fmtDate, fmtDateTime, toDate, ymd, waLink } from "./ui.js";
+import { CONFIG, $, $$, esc, icon, toast, modal, setBusy, notify, compressImage, fmtDate, fmtDateTime, toDate, ymd, parseYmd, waLink } from "./ui.js";
 import { nextCheckKey, todayKey, daysBetween, automationCfg, coachWhatsApp } from "./coaching.js";
 
 export const CHECK_PHOTO_LABELS = ["Frente", "Perfil", "Espalda"];
@@ -31,7 +31,7 @@ const sortChecks = (list) => list.sort((a, b) => String(b.date || "").localeComp
 /** Estado del próximo check del cliente: { next, kind: "ok"|"hoy"|"late", label, days } (days = next − hoy) */
 export function checkStatus(m, today = todayKey(), cfg = CONFIG, lastCheckKey = null) {
   // Si el último check enviado es más reciente que lastCheckAt (p. ej. no se pudo actualizar la ficha) manda el check
-  const mm = lastCheckKey && (!keyOf(m?.lastCheckAt) || lastCheckKey > keyOf(m.lastCheckAt)) ? { ...m, lastCheckAt: lastCheckKey } : m;
+  const mm = lastCheckKey && (!keyOf(m?.lastCheckAt) || lastCheckKey > keyOf(m.lastCheckAt)) ? { ...m, lastCheckAt: parseYmd(lastCheckKey) } : m;
   const next = nextCheckKey(mm, cfg);
   const days = daysBetween(today, next);
   const grace = automationCfg(cfg).checkGraceDays;

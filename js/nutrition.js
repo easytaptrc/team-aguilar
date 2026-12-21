@@ -7,7 +7,7 @@ import {
 } from "./foods.js";
 import { parseKcal, parseMacroText, dayKeyOf, normalizeDiet, normalizeRoutine, dietForDay } from "./plan-model.js";
 import { sessionHTML, bindSession, notesHTML, weekTableHTML } from "./plan-view.js";
-import { mealDone, plannedOption, dietTabForDay } from "./nutri-model.js";
+import { mealDone, plannedOption, dietTabForDay, dayIntake, planTabFor } from "./nutri-model.js";
 import { completeMeal, undoMeal, chooseOption } from "./nutri-app.js";
 export { parseKcal, parseMacroText };
 
@@ -130,11 +130,12 @@ export function mealsHTML(items = [], { editable = false } = {}) {
 
 /** Barras de la semana con la meta marcada */
 export function weekBarsHTML(days, tgt) {
-  const max = Math.max(...days.map((d) => d.kcal || 0), tgt?.kcal || 0, 1);
+  const tg = (d) => ("tgt" in d ? d.tgt : tgt); // meta de ese día (días altos/bajos/descanso) o la general
+  const max = Math.max(...days.map((d) => Math.max(d.kcal || 0, tg(d)?.kcal || 0)), tgt?.kcal || 0, 1);
   return `<div class="wbars">${days.map((d) => {
-    const pct = adherence({ kcal: d.kcal }, tgt);
-    return `<div class="wbar ${adherenceClass(pct)} ${d.today ? "today" : ""}" title="${esc(fmtDate(d.date))}: ${d.kcal || 0} kcal">
-      <div class="wbar-col"><i style="--h:${((d.kcal || 0) / max) * 100}%"></i>${tgt?.kcal ? `<em style="--t:${(tgt.kcal / max) * 100}%"></em>` : ""}</div>
+    const t = tg(d), pct = adherence({ kcal: d.kcal }, t);
+    return `<div class="wbar ${adherenceClass(pct)} ${d.today ? "today" : ""}" title="${esc(fmtDate(d.date))}: ${d.kcal || 0} kcal${t?.kcal ? ` de ${t.kcal}` : ""}">
+      <div class="wbar-col"><i style="--h:${((d.kcal || 0) / max) * 100}%"></i>${t?.kcal ? `<em style="--t:${(t.kcal / max) * 100}%"></em>` : ""}</div>
       <span>${DAYS[parseYmd(d.date).getDay()].slice(0, 2)}</span></div>`;
   }).join("")}</div>`;
 }
@@ -142,26 +143,42 @@ export function weekBarsHTML(days, tgt) {
 /* ================= Pantalla del socio ================= */
 /** tgt = metas de hoy; tgtFor("AAAA-MM-DD") = metas del protocolo que toca ese día (cambian entre días altos, bajos, descanso…) */
 export async function loadTargets(S) {
-  const [dietSnap, progSnap] = await Promise.all([
+  const [dietSnap, progSnap, routSnap] = await Promise.all([
     getDoc(doc(db, "members", S.id, "plan", "diet")).catch(() => null),
     getDocs(collection(db, "members", S.id, "progress")).then((s) => s.docs.map((d) => d.data()).sort((a, b) => String(a.date).localeCompare(String(b.date)))).catch(() => []),
+    getDoc(doc(db, "members", S.id, "plan", "routine")).catch(() => null),
   ]);
   const diet = dietSnap?.data() || null;
+  // Protocolo de cada fecha: el que asignó el coach o, si no, el del tipo de sesión de entrenamiento de ese día (igual que «Mi día»)
+  const nd = normalizeDiet(diet), nr = normalizeRoutine(routSnap?.data() || null);
+  const tabFor = (date) => planTabFor(nd, nr, date);
   const weight = progSnap.filter((p) => p.weight).at(-1)?.weight || S.member.initWeight;
   const tgtFor = (date) => {
-    const tgt = parseTargets(dietForDay(diet, dayKeyOf(date))) || estimateTargets(S.member, weight);
+    const tgt = parseTargets(tabFor(date)) || estimateTargets(S.member, weight);
     if (tgt && !tgt.water && weight) tgt.water = r1(weight * 0.035);
     return tgt;
   };
-  return { diet, tgt: tgtFor(todayKey()), tgtFor, weight };
+  return { diet, tgt: tgtFor(todayKey()), tgtFor, tabFor, weight };
+}
+
+/** Desglose del consumo del día: comidas del plan + fuera del plan = total (dayIntake de nutri-model) */
+export function intakeHTML(t) {
+  if (!t.plan.n && !t.extra.kcal) return `<p class="small muted center reveal in">Aún no hay nada registrado este día. Las comidas que marques como completadas en «Mi día» se suman aquí solas.</p>`;
+  const k = (v) => Math.round(Number(v) || 0).toLocaleString("es-MX"), ge = t.partial ? "≥ " : "";
+  return `<div class="card intake reveal in" aria-label="Consumo del día">
+    <div class="intake-row"><span>Del plan<small>${t.plan.n} comida${t.plan.n === 1 ? "" : "s"} completada${t.plan.n === 1 ? "" : "s"}</small></span><b>${ge}${k(t.plan.kcal)} kcal</b></div>
+    <div class="intake-row"><span>Fuera del plan<small>lo que registras aquí</small></span><b>+ ${k(t.extra.kcal)} kcal</b></div>
+    <div class="intake-row total"><span>Total del día</span><b>${ge}${k(t.kcal)} kcal</b></div>
+    ${t.partial ? `<p class="tiny muted">Alguna comida del plan no tiene calorías especificadas: el total es «al menos».</p>` : ""}</div>`;
 }
 
 /** Tarjeta compacta para el inicio del socio */
 export async function mountTodayCard(box, S) {
   try {
-    const [{ tgt }, snap] = await Promise.all([loadTargets(S), getDoc(foodlogRef(S.id, todayKey()))]);
+    const [{ tgt, tabFor }, snap] = await Promise.all([loadTargets(S), getDoc(foodlogRef(S.id, todayKey()))]);
     const log = snap.data() || {};
-    const tot = sumItems(log.items);
+    // Comidas del plan completadas + lo registrado fuera del plan
+    const tot = dayIntake(log, tabFor(todayKey())?.meals, sumItems(log.items));
     box.innerHTML = `<div class="row between"><h3 class="h3">Mis macros de hoy</h3><a href="#/app/macros" class="link small">Abrir</a></div>
       <div class="today-macros">${ringHTML(tot, tgt, { size: 128 })}${macroBarsHTML(tot, tgt)}</div>
       <a href="#/app/macros" class="btn btn-metal w100 mt-s">${icon("plus")} Registrar lo que comí</a>`;
@@ -193,9 +210,9 @@ export function dayCompliance(log, total) {
 /** Promedio de los 7 días. Sin marcar = 0 %; null = día sin protocolo asignado, no cuenta */
 export const weekCompliance = (pcts) => { const l = pcts.slice(0, 7).filter((p) => p !== null); return l.length ? Math.round(l.reduce((a, b) => a + (Number(b) || 0), 0) / l.length) : 0; };
 /** Comidas del protocolo que toca en una fecha */
-export const mealsOn = (diet, date) => planMeals(dietForDay(diet, dayKeyOf(date)));
+export const mealsOn = (diet, date, routine) => planMeals(routine !== undefined ? planTabFor(normalizeDiet(diet), normalizeRoutine(routine), date) : dietForDay(diet, dayKeyOf(date)));
 /** % de una fecha, o null si ese día no tenía comidas que cumplir */
-export const compliancePct = (diet, date, log, isToday) => { const t = mealsTotalFor(log, mealsOn(diet, date).length, isToday); return t ? dayCompliance(log, t) : null; };
+export const compliancePct = (diet, date, log, isToday, routine) => { const t = mealsTotalFor(log, mealsOn(diet, date, routine).length, isToday); return t ? dayCompliance(log, t) : null; };
 export const complianceClass = (pct) => (pct >= 80 ? "ok" : pct >= 50 ? "warn" : pct > 0 ? "err" : "");
 /** Las 7 claves AAAA-MM-DD que terminan en endKey */
 export const weekKeys = (endKey) => Array.from({ length: 7 }, (_, i) => { const d = parseYmd(endKey); d.setDate(d.getDate() - (6 - i)); return ymd(d); });
@@ -352,7 +369,7 @@ export async function mountHoy(el, S, back, startDate, { waHTML = "" } = {}) {
     const box = $("[data-week]", body), line = $("[data-wline]", body);
     if (!box?.isConnected) return;
     const tk = todayKey();
-    const pcts = keys.map((k) => compliancePct(diet, k, k === st.date ? st.log : st.wk.get(k), k === tk));
+    const pcts = keys.map((k) => compliancePct(diet, k, k === st.date ? st.log : st.wk.get(k), k === tk, routSnap?.data?.() || null));
     const avg = weekCompliance(pcts);
     if (line) line.innerHTML = `<small class="muted">Semana</small> <b>${avg}%</b><span class="hoy-bar"><i style="--w:${avg}%"></i></span>`;
     box.innerHTML = `<div class="row between"><h3 class="h3">Últimos 7 días</h3><span class="chip-mini ${complianceClass(avg)}">${avg}% semanal</span></div>
@@ -381,7 +398,7 @@ export async function mountHoyCard(box, S) {
       const tot = mealsTotalFor(log, meals.length, true), pct = dayCompliance(log, tot);
       const done = new Set(meals.filter((m) => isDone(log, m)).map((m) => String(m.i)));
       const next = meals.find((m) => !done.has(String(m.i)));
-      const week = weekCompliance(keys.map((k) => compliancePct(diet, k, cache.get(k), k === t)));
+      const week = weekCompliance(keys.map((k) => compliancePct(diet, k, cache.get(k), k === t, routSnap?.data?.() || null)));
       box.innerHTML = `<div class="row between"><h3 class="h3">Hoy</h3><a href="#/app/hoy" class="link small">Abrir</a></div>
         ${toca}
         ${meals.length ? `<div class="hoy-hero">${pctRingHTML(pct, { size: 92 })}
@@ -424,7 +441,7 @@ export async function mountMacros(el, S, back, startDate) {
   const loaded = await loadTargets(S);
   // Si mientras cargaba el socio cambió de pantalla, esta instancia no se activa (evita escuchas duplicadas)
   if (!body.isConnected) return () => {};
-  st.tgt = loaded.tgtFor(st.date); st.tgtFor = loaded.tgtFor; st.weight = loaded.weight; st.diet = loaded.diet;
+  st.tgt = loaded.tgtFor(st.date); st.tgtFor = loaded.tgtFor; st.tabFor = loaded.tabFor; st.weight = loaded.weight; st.diet = loaded.diet;
   Promise.all([loadCoachFoods(), loadMyFoods(S.id)]).then(([c, m]) => { st.pool = [...m, ...c, ...BUILTIN]; });
 
   const save = async (patch) => {
@@ -448,6 +465,7 @@ export async function mountMacros(el, S, back, startDate) {
       // Mientras se escribe la nota no se redibuja
       const data = snap.data() || { items: [], water: 0 };
       st.log = { ...data, items: data.items || [] };
+      st.wk?.set(st.date, st.log); // la gráfica de 7 días no se queda con lo de antes al volver de otro día
       if (document.activeElement?.matches?.("[data-note]")) return;
       draw();
     }, (e) => { console.warn(e); draw(); });
@@ -459,7 +477,8 @@ export async function mountMacros(el, S, back, startDate) {
 
   function draw() {
     const items = st.log.items || [];
-    const tot = sumItems(items), tgt = st.tgt;
+    // Total del día = comidas del plan marcadas como completadas + lo de fuera del plan (no empieza en cero)
+    const tot = dayIntake(st.log, st.tabFor(st.date)?.meals, sumItems(items)), tgt = st.tgt;
     const water = Number(st.log.water) || 0, wGoal = Math.round((tgt?.water || 2.5) * 1000);
     const glasses = Math.max(6, Math.min(16, Math.ceil(wGoal / 250)));
     body.innerHTML = `
@@ -469,6 +488,7 @@ export async function mountMacros(el, S, back, startDate) {
           ${tgt ? `<p class="tiny muted">${tgt.src === "coach" ? "Metas de tu plan" : "Meta estimada con tu perfil · tu coach puede ajustarla"}</p>` : `<p class="small muted">Tu coach aún no define tus metas de calorías. Puedes registrar igual lo que comes.</p>`}
         </div>
       </div>
+      ${intakeHTML(tot)}
       ${st.log.coachNote ? `<div class="card coach-note reveal in">${icon("chat")}<div><b>Comentario de tu coach</b><p class="pre">${esc(st.log.coachNote)}</p></div></div>` : ""}
       <div class="quick-add reveal in">
         <button type="button" class="qa" data-qa="text">${icon("edit")}<span>Escribir lo que comí</span></button>
@@ -546,12 +566,14 @@ export async function mountMacros(el, S, back, startDate) {
     // Los otros 6 días se leen una sola vez (antes se volvían a leer en cada toque: agua, alimentos…)
     st.wk ||= new Map();
     await Promise.all(keys.filter((k) => k !== st.date && !st.wk.has(k)).map((k) =>
-      getDoc(foodlogRef(S.id, k)).then((s) => st.wk.set(k, sumItems(s.data()?.items))).catch(() => {})));
+      getDoc(foodlogRef(S.id, k)).then((s) => st.wk.set(k, s.data() || {})).catch(() => {})));
     if (!box.isConnected) return;
-    const days = keys.map((k) => ({ date: k, today: k === st.date, ...(k === st.date ? sumItems(st.log.items) : st.wk.get(k) || sumItems([])) }));
+    const dayTot = (k, log) => dayIntake(log, st.tabFor(k)?.meals, sumItems(log?.items));
+    const days = keys.map((k) => ({ date: k, today: k === st.date, tgt: st.tgtFor(k), ...dayTot(k, k === st.date ? st.log : st.wk.get(k)) }));
     const logged = days.filter((d) => d.kcal > 0);
     const avg = logged.length ? sumItems(logged.map((d) => ({ kcal: d.kcal / logged.length, p: d.p / logged.length, c: d.c / logged.length, f: d.f / logged.length }))) : null;
-    const inRange = logged.filter((d) => adherenceClass(adherence(d, st.tgt)) === "ok").length;
+    // Cada día se compara con SU meta (un día de descanso no se mide con la meta de un día de entreno)
+    const inRange = logged.filter((d) => adherenceClass(adherence(d, d.tgt)) === "ok").length;
     box.innerHTML = `<div class="row between"><h3 class="h3">Últimos 7 días</h3>${st.tgt?.kcal && logged.length ? `<span class="chip-mini ${inRange >= logged.length * 0.7 ? "ok" : "warn"}">${inRange}/${logged.length} días en meta</span>` : ""}</div>
       ${weekBarsHTML(days, st.tgt)}
       ${avg ? `<p class="small muted mt-s">Promedio: <b>${avg.kcal} kcal</b> · P ${avg.p} g · C ${avg.c} g · G ${avg.f} g (${logged.length} día${logged.length === 1 ? "" : "s"} registrados)</p>` : `<p class="small muted mt-s">Registra tus comidas para ver tu semana.</p>`}`;

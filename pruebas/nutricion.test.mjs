@@ -284,6 +284,29 @@ eq("varias opciones sin elegir = sin planear", N.plannedOption(meals[0], {}), nu
   eq("«Comida 2:00 pm» es horario, no Comida 2", ms, [["Desayuno 7:00 am", "60 g de avena"], ["Comida 2:00 pm", "180 g de pollo"], ["Comida 3", "1 manzana"]]);
 }
 
+{
+  // Contador «fuera del plan» vinculado: 1,800 del plan + 300 fuera del plan = 2,100
+  const meals = [{ id: "a", name: "Desayuno", options: [{ id: "a1", kcal: 600, p: 40, c: 60, f: 20 }] }, { id: "b", name: "Comida", options: [{ id: "b1", kcal: 1200, p: 90, c: 120, f: 30 }, { id: "b2", kcal: 1150 }] }];
+  const log = { meals: { a: { o: "a1", k: 600, p: 40, c: 60, f: 20 }, b: { o: "b1", k: 1200, p: 90, c: 120, f: 30 } }, items: [{ kcal: 300, p: 10, c: 30, f: 15 }] };
+  const t = N.dayIntake(log, meals, N.extraTotal(log.items));
+  eq("plan + fuera del plan", [t.kcal, t.plan.kcal, t.extra.kcal, t.p, t.partial], [2100, 1800, 300, 140, false]);
+  eq("solo fuera del plan", N.dayIntake({ items: [{ kcal: 250, p: 5 }] }, meals, N.extraTotal([{ kcal: 250, p: 5 }])).kcal, 250);
+  eq("día anterior marcado por índice usa la opción planeada", N.dayIntake({ done: { "0": true } }, meals).kcal, 600);
+  const u = N.dayIntake({ done: { "1": true } }, meals);
+  eq("comida sin opción elegida: total «al menos»", [u.kcal, u.partial], [0, true]);
+  eq("copia guardada aunque el coach quite la comida", N.dayIntake({ meals: { zz: { k: 400 } } }, meals).kcal, 400);
+  const st = N.adherenceStats({ diet: { tabs: [{ id: "t", type: "entreno", meals, target: { kcal: 2000 } }], week: { lunes: "t", martes: "t", miercoles: "t", jueves: "t", viernes: "t", sabado: "t", domingo: "t" } },
+    logs: new Map([["2026-12-14", log]]), from: "2026-12-14", to: "2026-12-14", today: "2026-12-20", extraOf: (l) => N.extraTotal(l?.items) });
+  eq("adherencia: promedio incluye fuera del plan", [st.avg.kcal, st.avg.extra], [2100, 300]);
+  // El día se lee con el protocolo con el que se registró (log.proto), aunque el coach cambie el calendario después
+  const all = (id) => Object.fromEntries(["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"].map((d) => [d, id]));
+  const d2 = { tabs: [{ id: "t", meals }, { id: "t2", meals: [] }], week: all("t") };
+  eq("protocolo del registro", [N.logTabFor(d2, null, "2026-12-14", { proto: "t2" })?.id, N.logTabFor(d2, null, "2026-12-14", { proto: "borrado" })?.id, N.logTabFor(d2, null, "2026-12-14", null)?.id], ["t2", "t", "t"]);
+  // Opciones más elegidas: una comida anterior marcada sin copia no recorre las demás
+  const st2 = N.adherenceStats({ diet: { tabs: [{ id: "t", meals }], week: all("t") }, logs: new Map([["2026-12-14", { done: { "0": true }, meals: { b: { o: "b1", n: "Pollo" } } }]]), from: "2026-12-14", to: "2026-12-14", today: "2026-12-20" });
+  eq("opción acreditada a su comida", st2.days[0].options, [{ meal: "Comida", mealId: "b", id: "b1", name: "Pollo" }]);
+}
+
 /* ---------- Validación de lo importado ---------- */
 {
   const d = M.normalizeDiet({ tabs: [{ id: "t", name: "P", meals: [{ name: "Desayuno", options: [{ id: "a", name: "Avena", kcal: 999, ingredients: [{ name: "Avena", qty: 40, unit: "g" }] }, { id: "b", name: "Avena", kcal: 300, ingredients: [{ name: "Avena", qty: 40, unit: "g" }] }] }] }], week: {} });

@@ -155,7 +155,13 @@ exports.wallet = require("./wallet").wallet;
 exports.deleteMemberAuth = onDocumentDeleted("members/{id}", async (event) => {
   const uid = event.data?.data()?.uid;
   if (!uid) return;
-  try { await getAuth().deleteUser(uid); } catch (e) { if (e.code !== "auth/user-not-found") console.error("deleteMemberAuth", e); }
+  try {
+    // Solo se borra la cuenta del propio socio (correo «ta1001-<v>@teamaguilar.app»), nunca la de un coach, admin o el dueño
+    const u = await getAuth().getUser(uid);
+    const rx = new RegExp(`^${String(event.params.id).toLowerCase().replace(/[^a-z0-9]/g, "")}-\\d+@teamaguilar\\.app$`);
+    if (!rx.test(String(u.email || "").toLowerCase())) { console.warn("deleteMemberAuth: la cuenta no es del socio", event.params.id); return; }
+    await getAuth().deleteUser(uid);
+  } catch (e) { if (e.code !== "auth/user-not-found") console.error("deleteMemberAuth", e); }
 });
 exports.dailyBackup = require("./backup").dailyBackup;
 exports.backups = require("./backup").backups;

@@ -97,12 +97,17 @@ export async function runAutomation(S, { force = false } = {}) {
   }
   // Crear las que falten (sin pisar las que ya existen, estén hechas o no)
   let created = 0;
-  const open = new Set((S.tasks || []).map((t) => t.id));
+  const known = new Map((S.tasks || []).map((t) => [t.id, t]));
+  // Una tarea que el barrido cerró solo («Se resolvió solo») y vuelve a hacer falta se reabre (p. ej. al quitar una fecha reprogramada)
+  const reopenIfAuto = async (ref, cur) => {
+    if (cur?.status === "hecha" && cur.doneBy === "auto") { await updateDoc(ref, { status: "pendiente", doneAt: null, doneBy: null, doneByName: null }); created++; }
+  };
   for (const t of want) {
-    if (open.has(t.id)) continue;
     try {
       const ref = doc(db, "tasks", t.id);
-      if ((await getDoc(ref)).exists()) continue;
+      if (known.has(t.id)) { await reopenIfAuto(ref, known.get(t.id)); continue; }
+      const snap = await getDoc(ref);
+      if (snap.exists()) { await reopenIfAuto(ref, snap.data()); continue; }
       const { id, ...data } = t;
       await setDoc(ref, { ...data, createdAt: serverTimestamp(), createdBy: "auto" });
       created++;

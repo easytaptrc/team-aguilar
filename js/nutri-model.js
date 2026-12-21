@@ -328,6 +328,32 @@ export function daySummary(meals, log, target = {}) {
   };
 }
 
+/**
+ * Lo que va comido en el día con el plan: copia guardada de cada comida completada (aunque el coach cambie el menú después)
+ * y, para días marcados con la versión anterior (sin copia), los valores de la opción planeada. meals = comidas del protocolo del día.
+ */
+export function planIntake(log, meals = []) {
+  const recs = Object.values(log?.meals || {}).filter(Boolean).map(recordValues);
+  (meals || []).forEach((m, i) => { if (!log?.meals?.[m.id] && mealDone(log, m, i)) recs.push(plannedOption(m, log?.sel) || { kcal: null, p: null, c: null, f: null }); });
+  return sumValues(recs);
+}
+/** Total de lo registrado fuera del plan (contador de macros: log.items) */
+export function extraTotal(items = []) {
+  const t = { kcal: 0, p: 0, c: 0, f: 0 };
+  (items || []).forEach((i) => KEYS.forEach((k) => (t[k] += Number(i?.[k]) || 0)));
+  return { kcal: Math.round(t.kcal), p: Math.round(t.p * 10) / 10, c: Math.round(t.c * 10) / 10, f: Math.round(t.f * 10) / 10 };
+}
+/**
+ * Consumo total del día = comidas del plan completadas + lo registrado fuera del plan (contador de macros).
+ * extra = { kcal, p, c, f } (sumItems de log.items). partial = alguna comida del plan sin calorías: el total es «al menos».
+ */
+export function dayIntake(log, meals = [], extra = null) {
+  const plan = planIntake(log, meals), ex = { kcal: 0, p: 0, c: 0, f: 0, ...(extra || {}) };
+  const t = Object.fromEntries(KEYS.map((k) => [k, Math.round(((Number(plan[k]) || 0) + (Number(ex[k]) || 0)) * 10) / 10]));
+  t.kcal = Math.round(t.kcal);
+  return { ...t, plan, extra: ex, partial: plan.missing.kcal > 0 };
+}
+
 /* ================= Equivalencia entre opciones ================= */
 /**
  * Compara las opciones de una comida. → { ref, rows:[{ id, name, kcal, p, c, f, diff (%) }], warn, unknown }
@@ -514,10 +540,15 @@ export function dietTabForDay(diet, routine, day) {
   return { tab, auto: !!tab };
 }
 
-/* ================= Adherencia (panel del coach) ================= */
-const isoAdd = (k, n) => { const [y, m, d] = k.split("-").map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+/** Protocolo que toca en una fecha (AAAA-MM-DD) con diet/routine ya normalizados: el asignado por el coach o, si no, el del tipo de sesión */
 const DOW = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
 const dayOfKey = (k) => { const [y, m, d] = k.split("-").map(Number); return DOW[new Date(y, m - 1, d).getDay()]; };
+export const planTabFor = (diet, routine, k) => (diet?.tabs?.length ? dietTabForDay(diet, routine, dayOfKey(k)).tab : null);
+/** Protocolo con el que se registró ese día (log.proto) si aún existe; si no, el que toca hoy por calendario/rutina */
+export const logTabFor = (diet, routine, k, log) => (log?.proto && diet?.tabs?.find((t) => t.id === log.proto)) || planTabFor(diet, routine, k);
+
+/* ================= Adherencia (panel del coach) ================= */
+const isoAdd = (k, n) => { const [y, m, d] = k.split("-").map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 /** Lunes de la semana de una fecha (AAAA-MM-DD) */
 export const weekOf = (k) => { const [y, m, d] = k.split("-").map(Number); const w = (new Date(y, m - 1, d).getDay() + 6) % 7; return isoAdd(k, -w); };
 
@@ -531,7 +562,7 @@ export function adherenceStats({ diet, routine = null, logs, from, to, today, ty
   for (let k = from; k <= to && days.length < 400; k = isoAdd(k, 1)) {
     if (k > today) break;
     const log = logs.get(k) || null;
-    const tab = (log?.proto && diet.tabs.find((t) => t.id === log.proto)) || dietTabForDay(diet, routine, dayOfKey(k)).tab;
+    const tab = logTabFor(diet, routine, k, log);
     if (type && tab?.type !== type) continue;
     if (!tab || !tab.meals.length) { days.push({ date: k, status: "noplan", tab: tab || null, scheduled: 0, done: 0, pct: null }); continue; }
     const scheduled = Math.max(1, Number(log?.mealsTotal) || tab.meals.length);
@@ -546,7 +577,9 @@ export function adherenceStats({ diet, routine = null, logs, from, to, today, ty
       date: k, tab, scheduled, done, pct: Math.round((done / scheduled) * 100),
       status: !any ? "norecord" : done >= scheduled ? "complete" : "partial",
       logged: { kcal: vals.kcal, p: vals.p, c: vals.c, f: vals.f, missing: vals.missing.kcal, n: doneMeals.length }, extra: hasExtra ? extra : null,
-      target: tab.target?.kcal ? tab.target : null, options: recs.filter(Boolean).map((r, j) => ({ meal: doneMeals[j].name, mealId: doneMeals[j].id, id: r.o, name: r.n || "" })),
+      // Consumo real del día: plan completado + fuera del plan
+      total: Object.fromEntries(KEYS.map((x) => [x, Math.round(((vals[x] || 0) + (hasExtra ? Number(extra[x]) || 0 : 0)) * 10) / 10])),
+      target: tab.target?.kcal ? tab.target : null, options: doneMeals.flatMap((m, j) => (recs[j] ? [{ meal: m.name, mealId: m.id, id: recs[j].o, name: recs[j].n || "" }] : [])),
     });
   }
   const plan = days.filter((d) => d.status !== "noplan"), rec = plan.filter((d) => d.status !== "norecord");
@@ -556,8 +589,9 @@ export function adherenceStats({ diet, routine = null, logs, from, to, today, ty
     return [...m.entries()].map(([k, l]) => ({ key: k, days: l.length, recorded: l.filter((d) => d.status !== "norecord").length, scheduled: l.reduce((a, d) => a + d.scheduled, 0), done: l.reduce((a, d) => a + d.done, 0), pct: pctOf(l) })); };
   const counts = new Map();
   rec.forEach((d) => d.options.forEach((o) => { if (!o.name && !o.id) return; const k = `${o.mealId}|${o.id || o.name}`; const c = counts.get(k) || { meal: o.meal, name: o.name || "Opción sin nombre", count: 0 }; c.count++; counts.set(k, c); }));
-  const withVals = rec.filter((d) => d.logged.n && d.logged.kcal);
-  const avgOf = (f) => (withVals.length ? Math.round(withVals.reduce((a, d) => a + (d.logged[f] || 0), 0) / withVals.length) : null);
+  // Promedio de consumo (plan + fuera del plan) solo en días con calorías conocidas: sin registro no cuenta como 0
+  const withVals = rec.filter((d) => d.total.kcal > 0);
+  const avgOf = (f) => (withVals.length ? Math.round(withVals.reduce((a, d) => a + (d.total[f] || 0), 0) / withVals.length) : null);
   const half = Math.floor(plan.length / 2), first = pctOf(plan.slice(0, half)), last = pctOf(plan.slice(half));
   return {
     days, scheduled, done, pct: scheduled ? Math.round((done / scheduled) * 100) : null,
@@ -565,7 +599,7 @@ export function adherenceStats({ diet, routine = null, logs, from, to, today, ty
     completeDays: plan.filter((d) => d.status === "complete").length,
     weeks: group(weekOf), months: group((k) => k.slice(0, 7)),
     top: [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 8),
-    avg: withVals.length ? { kcal: avgOf("kcal"), p: avgOf("p"), c: avgOf("c"), f: avgOf("f"), days: withVals.length, partial: withVals.some((d) => d.logged.missing) } : null,
+    avg: withVals.length ? { kcal: avgOf("kcal"), p: avgOf("p"), c: avgOf("c"), f: avgOf("f"), extra: Math.round(withVals.reduce((a, d) => a + (d.extra?.kcal || 0), 0) / withVals.length), days: withVals.length, partial: withVals.some((d) => d.logged.missing) } : null,
     trend: plan.length >= 6 && first != null && last != null ? last - first : null,
   };
 }

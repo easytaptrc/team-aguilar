@@ -42,7 +42,8 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // Mecanismo anterior de administradores: ya no da permisos; solo se conserva el dato
-    match /admins/{uid} { allow read, write: if isAdmin(); }
+    // Mecanismo antiguo: solo el dueño puede escribirlo (las funciones ya no lo usan para dar acceso)
+    match /admins/{uid} { allow read: if isAdmin(); allow write: if isRoot(); }
 
     // ---------- Configuración y catálogos ----------
     // Configuración visible para todos (logo, colores, redes, servicios)
@@ -79,11 +80,13 @@ service cloud.firestore {
       allow read: if office()
         || (isCoach() && resource.data.coachId == request.auth.uid)
         || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create, delete: if office();
-      allow update: if office()
-        // Coach asignado: ficha clínica y seguimiento, sin tocar asignación, cobro, estado ni la cuenta
+      // La cuenta ligada (uid) solo la pone el admin (p. ej. al restaurar un respaldo); la asistente solo puede quitarla
+      allow create: if office() && (request.resource.data.get('uid', null) == null || isAdmin());
+      allow delete: if office();
+      allow update: if (office() && checkSchedOk() && (isAdmin() || !touches(['uid']) || request.resource.data.uid == null))
+        // Coach asignado: ficha clínica y seguimiento (incluye el calendario de checks), sin tocar asignación, cobro, estado ni la cuenta
         || (isCoach() && resource.data.get('coachId', null) == request.auth.uid
-            && !touches(['coachId', 'coachName', 'coachPhone', 'paidUntil', 'plan', 'status', 'uid']))
+            && !touches(['coachId', 'coachName', 'coachPhone', 'paidUntil', 'plan', 'status', 'uid']) && checkSchedOk())
         // El socio reclama su ID al crear su contraseña (requiere el código de activación que le envió el coach)
         || (loginEmailOk(id) && resource.data.uid == null && onlyKeys(['uid', 'activatedAt', 'act'])
             && request.resource.data.uid == request.auth.uid && actOk(id))
@@ -168,6 +171,15 @@ service cloud.firestore {
         && d.kcal is number && d.kcal >= 0 && d.kcal <= 1000
         && (!("portions" in d) || (d.portions is list && d.portions.size() <= 10));
     }
+    // Calendario de checks del cliente (js/check-schedule.js): solo se valida lo que cambia
+    function checkSchedOk() {
+      return (!touches(['nextCheckOn']) || !('nextCheckOn' in request.resource.data)
+          || (request.resource.data.nextCheckOn is string && request.resource.data.nextCheckOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!touches(['nextCheckBase']) || !('nextCheckBase' in request.resource.data)
+          || (request.resource.data.nextCheckBase is int && request.resource.data.nextCheckBase >= 0))
+        && (!touches(['checkEvery']) || !('checkEvery' in request.resource.data) || request.resource.data.checkEvery == null
+          || (request.resource.data.checkEvery is int && request.resource.data.checkEvery >= 1 && request.resource.data.checkEvery <= 90));
+    }
     function memberProfileOk() {
       let d = request.resource.data;
       return onlyKeys(['avatar', 'email', 'phone', 'emergencyName', 'emergencyPhone', 'lastSeen', 'profileUpdatedAt', 'lastCheckAt'])
@@ -177,7 +189,8 @@ service cloud.firestore {
         && (!('phone' in d) || (d.phone is string && d.phone.size() >= 10 && d.phone.size() <= 15))
         && (!('emergencyName' in d) || (d.emergencyName is string && d.emergencyName.size() < 80))
         && (!('emergencyPhone' in d) || (d.emergencyPhone is string && d.emergencyPhone.size() <= 15))
-        && (!('lastCheckAt' in d) || d.lastCheckAt is timestamp);
+        // La fecha del último check solo puede ser «ahora» (serverTimestamp): el socio no puede moverse el calendario
+        && (!touches(['lastCheckAt']) || d.lastCheckAt == request.time);
     }
     // Número opcional (o null) dentro de un rango
     function numOk(d, k, lo, hi) { return !(k in d) || d[k] == null || (d[k] is number && d[k] >= lo && d[k] <= hi); }
@@ -250,7 +263,7 @@ service cloud.firestore {
         || (isStaff() && resource.data.to == 'admin')
         || (signedIn() && resource.data.to != 'admin' && isOwner(resource.data.to));
       allow create: if isStaff()
-        || (request.resource.data.to == 'admin' && request.resource.data.title is string && request.resource.data.title.size() < 120
+        || (signedIn() && request.resource.data.to == 'admin' && request.resource.data.title is string && request.resource.data.title.size() < 120
             && request.resource.data.body is string && request.resource.data.body.size() < 400
             && request.resource.data.keys().hasOnly(['to', 'title', 'body', 'type', 'link', 'read', 'at']));
       allow update: if isAdmin()
@@ -261,7 +274,8 @@ service cloud.firestore {
 
     match /tokens/{t} {
       // El socio solo registra dispositivos para SU ficha (con su uid ligado), no para otro ID
-      allow create, update: if isStaff()
+      // El equipo solo registra sus dispositivos como «admin» (no puede recibir los avisos de un socio)
+      allow create, update: if (isStaff() && request.resource.data.owner == 'admin' && request.resource.data.keys().hasOnly(['owner', 'at', 'platform']))
         || (signedIn() && request.resource.data.owner == 'member:' + emailId() && isOwner(emailId())
             && request.resource.data.keys().hasOnly(['owner', 'at', 'platform']))
         // Dispositivo sin cuenta (avisos locales); sin datos personales

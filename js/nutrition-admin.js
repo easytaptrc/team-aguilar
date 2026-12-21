@@ -6,8 +6,8 @@ import { BUILTIN, lookupBarcode, scanBarcode, clearCoachFoods, norm } from "./fo
 import {
   parseTargets, sumItems, adherence, adherenceClass, ringHTML, macroBarsHTML, mealsHTML, weekBarsHTML, goalFactor, macroSplit, foodlogRef, todayKey,
 } from "./nutrition.js";
-import { dietForDay, dayKeyOf } from "./plan-model.js";
-import { mealDone, fmtNum } from "./nutri-model.js";
+import { normalizeDiet, normalizeRoutine } from "./plan-model.js";
+import { mealDone, fmtNum, dayIntake, logTabFor } from "./nutri-model.js";
 
 export { parseTargets };
 // Suma días con el calendario (no con milisegundos): no se salta ni repite días en cambios de horario
@@ -73,16 +73,21 @@ export function bindMacroCalculator(c, onUse) {
 /* ================= Diario del cliente (pestaña en el detalle) ================= */
 export async function coachDiarioTab(c, S, m) {
   const from = addDays(todayKey(), -29);
-  const [dietSnap, logsSnap] = await Promise.all([
+  const [dietSnap, logsSnap, routSnap] = await Promise.all([
     getDoc(doc(db, "members", m.id, "plan", "diet")).catch(() => null),
     getDocs(query(collection(db, "members", m.id, "foodlog"), where("date", ">=", from))).catch((e) => { console.warn(e); return null; }),
+    getDoc(doc(db, "members", m.id, "plan", "routine")).catch(() => null),
   ]);
-  // Cada fecha se compara con el protocolo que le toca a ese día de la semana
-  const diet = dietSnap?.data(), on = (k) => dietForDay(diet, dayKeyOf(k)), tgtOn = (k) => parseTargets(on(k)), mealsN = (k) => (on(k)?.meals || []).length;
-  const tgt = tgtOn(todayKey());
+  // Cada fecha se compara con el protocolo que le toca (el asignado o el del tipo de sesión de entrenamiento, igual que ve el cliente)
+  const nd = normalizeDiet(dietSnap?.data()), nr = normalizeRoutine(routSnap?.data() || null);
   const logs = new Map((logsSnap?.docs || []).map((d) => [d.id, d.data()]));
+  // El protocolo con el que el cliente registró ese día (si el coach cambió el calendario después, el día no se reinterpreta)
+  const on = (k) => logTabFor(nd, nr, k, logs.get(k)), tgtOn = (k) => parseTargets(on(k)), mealsN = (k) => (on(k)?.meals || []).length;
+  // Consumo del día = comidas del plan completadas + lo registrado fuera del plan
+  const intakeOn = (k, log) => dayIntake(log, on(k)?.meals, sumItems(log?.items));
+  const tgt = tgtOn(todayKey());
   const keys = Array.from({ length: 14 }, (_, i) => addDays(todayKey(), i - 13));
-  const days = keys.map((k) => ({ date: k, ...sumItems(logs.get(k)?.items), comp: planCompliance(logs.get(k), mealsN(k)), today: k === todayKey() }));
+  const days = keys.map((k) => ({ date: k, tgt: tgtOn(k), ...intakeOn(k, logs.get(k)), comp: planCompliance(logs.get(k), mealsN(k)), today: k === todayKey() }));
   const logged = [...logs.entries()].filter(([, v]) => v.items?.length || Object.values(v.done || {}).some(Boolean) || v.coachNote).sort((a, b) => b[0].localeCompare(a[0]));
   const compDays = days.filter((d) => d.comp != null);
   const weekComp = (arr) => (arr.length ? Math.round(arr.reduce((a, d) => a + (d.comp || 0), 0) / arr.length) : null);
@@ -106,8 +111,8 @@ export async function coachDiarioTab(c, S, m) {
           ${weekBarsHTML(days, tgt)}
           ${!tgt ? `<p class="small muted mt-s">Define las metas en la pestaña <a class="link" href="#/admin/cliente/${m.id}/dieta">Dieta</a> para medir el apego.</p>` : ""}</div>
         <div class="card reveal"><h3 class="h3">Días registrados</h3>
-          <div class="list scroll-y">${logged.map(([k, v]) => { const t = sumItems(v.items); const pct = adherence(t, tgtOn(k)); return `<button type="button" class="li day-li ${k === sel ? "on" : ""}" data-day="${k}">
-            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${planCompliance(v, mealsN(k)) != null ? `Plan ${planCompliance(v, mealsN(k))} %` : "Sin plan"}${(v.items || []).length ? ` · ${v.items.length} extra (${t.kcal} kcal)` : ""}${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
+          <div class="list scroll-y">${logged.map(([k, v]) => { const t = sumItems(v.items), all = intakeOn(k, v); const pct = adherence(all, tgtOn(k)); return `<button type="button" class="li day-li ${k === sel ? "on" : ""}" data-day="${k}">
+            <div class="grow"><b>${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</b><small>${planCompliance(v, mealsN(k)) != null ? `Plan ${planCompliance(v, mealsN(k))} %` : "Sin plan"}${all.kcal ? ` · ${all.partial ? "≥ " : ""}${all.kcal} kcal` : ""}${(v.items || []).length ? ` · ${v.items.length} extra (${t.kcal} kcal)` : ""}${v.note ? " · 📝 nota" : ""}${v.coachNote ? " · 💬" : ""}</small></div>
             ${pct != null ? `<span class="chip-mini ${adherenceClass(pct)}">${pct} %</span>` : ""}</button>`; }).join("") || `<p class="muted small">Aún no registra comidas. Pídele que use «Macros» en su app.</p>`}</div>
           ${m.phone ? `<a class="btn btn-ghost w100 mt-s" target="_blank" rel="noopener" href="${waLink(m.phone, `¡Hola ${m.name.split(" ")[0]}! 🐯 Recuerda registrar tus comidas de hoy en la app de ${CONFIG.gymName} (sección Macros). Así ajustamos tu plan con datos reales 💪`)}">${icon("whatsapp")} Recordarle por WhatsApp</a>` : ""}</div>
       </div>
@@ -119,15 +124,15 @@ export async function coachDiarioTab(c, S, m) {
     sel = k; S.diarioSel[m.id] = k;
     $$("[data-day]", c).forEach((b) => b.classList.toggle("on", b.dataset.day === k));
     const v = logs.get(k) || { items: [] };
-    const tot = sumItems(v.items), proto = on(k), planMeals = proto?.meals || [], tgt = tgtOn(k);
+    const extra = sumItems(v.items), tot = intakeOn(k, v), proto = on(k), planMeals = proto?.meals || [], tgt = tgtOn(k);
     view.innerHTML = `<div class="row between wrap gap"><h3 class="h3">${DAYS[parseYmd(k).getDay()]} ${fmtDate(k)}</h3><span class="muted small">${v.updatedAt ? `Actualizado ${timeAgo(v.updatedAt)}` : ""}</span></div>
       ${planMeals.length ? `<div class="plan-check mt-s"><b class="small">${esc(proto.name)} · ${planCompliance(v, planMeals.length) ?? 0} %</b>
         ${planMeals.map((x, i) => { const ok = mealDone(v, x, i), r = v.meals?.[x.id];
           return `<div class="pc-row ${ok ? "on" : ""}">${icon(ok ? "check" : "x")}<span class="grow">${esc(x.name || `Comida ${i + 1}`)}${r?.n ? ` <small class="muted">· ${esc(r.n)}</small>` : ""}</span>${r?.k != null ? `<small class="muted">${fmtNum(r.k)} kcal</small>` : ""}</div>`; }).join("")}</div>` : ""}
-      ${tot.kcal ? `<p class="small muted mt-s">Además registró alimentos fuera del plan:</p>` : ""}
+      <p class="small muted mt-s">Consumo del día: <b>${tot.partial ? "≥ " : ""}${tot.kcal} kcal</b> = plan ${tot.partial ? "≥ " : ""}${tot.plan.kcal} kcal (${tot.plan.n} comida${tot.plan.n === 1 ? "" : "s"}) + fuera del plan ${extra.kcal} kcal</p>
       <div class="macro-hero compact">${ringHTML(tot, tgt, { size: 140 })}<div class="macro-side">${macroBarsHTML(tot, tgt)}
         <p class="small muted">${icon("drop")} Agua: <b>${((Number(v.water) || 0) / 1000).toFixed(2).replace(/\.?0+$/, "")} L</b>${tgt?.water ? ` de ${tgt.water} L` : ""}</p></div></div>
-      <div class="meals mt-s">${mealsHTML(v.items)}</div>
+      ${(v.items || []).length ? `<p class="small muted mt-s">Fuera del plan:</p><div class="meals">${mealsHTML(v.items)}</div>` : ""}
       ${v.note ? `<div class="alert mt-s">${icon("edit")} <span><b>Nota del cliente:</b> ${esc(v.note)}</span></div>` : ""}
       <form class="form mt" data-cn><label class="field"><span>Comentario para el cliente (lo verá en su diario de este día)</span>
         <textarea class="inp" name="t" rows="3" maxlength="800" placeholder="¡Excelente proteína hoy! Para la cena cambia la tortilla de harina por 2 de maíz…">${esc(v.coachNote || "")}</textarea></label>
@@ -172,13 +177,14 @@ async function diariosSection(el, S) {
   const rows = await Promise.all(active.map(async (m) => {
     const [log, plan] = await Promise.all([
       getDoc(foodlogRef(m.id, S.dDate)).then((s) => s.data()).catch(() => null),
-      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : getDoc(doc(db, "members", m.id, "plan", "diet")).then((s) => { S.tgtCache.set(m.id, s.data() || null); return s.data(); }).catch(() => null),
+      S.tgtCache.has(m.id) ? S.tgtCache.get(m.id) : Promise.all([getDoc(doc(db, "members", m.id, "plan", "diet")), getDoc(doc(db, "members", m.id, "plan", "routine"))])
+        .then(([d, r]) => { const v = { diet: normalizeDiet(d.data() || null), routine: normalizeRoutine(r.data() || null) }; S.tgtCache.set(m.id, v); return v; }).catch(() => null),
     ]);
-    const proto = dietForDay(plan, dayKeyOf(S.dDate)), meals = (proto?.meals || []).length;
-    const tot = sumItems(log?.items), tgt = parseTargets(proto);
+    const proto = plan ? logTabFor(plan.diet, plan.routine, S.dDate, log) : null, meals = (proto?.meals || []).length;
+    const extra = sumItems(log?.items), tot = dayIntake(log, proto?.meals, extra), tgt = parseTargets(proto);
     const comp = planCompliance(log, meals);
     const marked = Object.values(log?.done || {}).filter((v) => v === true).length;
-    return { m, log, tgt, tot, comp, marked, meals, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
+    return { m, log, tgt, tot, extra, comp, marked, meals, pct: adherence(tot, tgt), n: (log?.items?.length || 0) + marked };
   }));
   const body = $("[data-dbody]", el); if (!body || S.dDate !== want || !body.isConnected) return;
   const withLog = rows.filter((r) => r.n), without = rows.filter((r) => !r.n);
@@ -192,15 +198,16 @@ async function diariosSection(el, S) {
       <div class="kpi reveal"><div class="kpi-ic">${icon("check")}</div><small>Cumplimiento promedio</small><b>${avgComp != null ? avgComp + " %" : "—"}</b><span class="delta ${(avgComp ?? 0) >= 80 ? "up" : "down"}">${ok} cliente(s) ≥ 80 %</span></div>
       <div class="kpi reveal"><div class="kpi-ic">${icon("bell")}</div><small>Sin registro</small><b>${without.length}</b></div>
     </div>
-    <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Cliente</th><th>Plan cumplido</th><th>Calorías extra</th><th>Apego kcal</th><th>Agua</th><th>Notas</th><th></th></tr></thead>
+    <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Cliente</th><th>Plan cumplido</th><th>Fuera del plan</th><th>Total kcal</th><th>Apego kcal</th><th>Agua</th><th>Notas</th><th></th></tr></thead>
       <tbody>${withLog.map((r) => `<tr>
         <td><a href="#/admin/cliente/${esc(r.m.id)}/diario"><b>${esc(r.m.name)}</b></a><small class="block muted">${r.log?.updatedAt ? timeAgo(r.log.updatedAt) : ""}</small></td>
         <td>${r.comp != null ? `<span class="chip-mini ${compClass(r.comp)}">${r.comp} %</span><small class="block muted">${r.marked}/${r.meals} comidas</small>` : `<span class="muted small">sin plan</span>`}</td>
-        <td>${r.tot.kcal ? `<b>${r.tot.kcal}</b> kcal<small class="block muted">P ${r.tot.p} · C ${r.tot.c} · G ${r.tot.f}</small>` : "—"}</td>
+        <td>${r.extra.kcal ? `<b>${r.extra.kcal}</b> kcal` : "—"}</td>
+        <td>${r.tot.kcal ? `<b>${r.tot.partial ? "≥ " : ""}${r.tot.kcal}</b> kcal<small class="block muted">P ${r.tot.p} · C ${r.tot.c} · G ${r.tot.f}</small>` : "—"}</td>
         <td>${r.pct != null ? `<span class="chip-mini ${adherenceClass(r.pct)}">${r.pct} %</span>` : `—`}</td>
         <td class="small">${((Number(r.log?.water) || 0) / 1000).toFixed(1)} L</td>
         <td class="small">${r.log?.note ? "📝" : ""}${r.log?.coachNote ? " 💬" : ""}</td>
-        <td class="actions"><a class="icon-btn sm" href="#/admin/cliente/${r.m.id}/diario" title="Ver diario">${icon("chevron")}</a></td></tr>`).join("") || `<tr><td colspan="7" class="center muted pad">Nadie ha registrado comidas este día</td></tr>`}</tbody></table></div>
+        <td class="actions"><a class="icon-btn sm" href="#/admin/cliente/${r.m.id}/diario" title="Ver diario">${icon("chevron")}</a></td></tr>`).join("") || `<tr><td colspan="8" class="center muted pad">Nadie ha registrado comidas este día</td></tr>`}</tbody></table></div>
     ${without.length ? `<div class="card mt reveal"><h3 class="h3">Sin registro ${S.dDate === todayKey() ? "hoy" : "ese día"} (${without.length})</h3>
       <div class="list">${without.slice(0, 60).map((r) => `<div class="li"><a class="grow" href="#/admin/cliente/${r.m.id}/diario">${esc(r.m.name)}</a>
         ${r.m.phone ? `<a class="icon-btn sm" target="_blank" rel="noopener" href="${waLink(r.m.phone, `¡Hola ${r.m.name.split(" ")[0]}! 🐯 No olvides marcar tus comidas de hoy en la app de ${CONFIG.gymName} (pestaña Hoy). ¡Vamos por esa meta! 💪`)}" title="Recordar por WhatsApp">${icon("whatsapp")}</a>` : ""}</div>`).join("")}</div></div>` : ""}`;
@@ -222,8 +229,8 @@ async function foodsCatalog(el) {
     const mine = list.filter((f) => !nq || norm(`${f.name} ${f.brand || ""}`).includes(nq));
     const base = nq ? BUILTIN.filter((f) => norm(`${f.name} ${f.alias}`).includes(nq)).slice(0, 40) : [];
     const row = (f, own) => `<tr><td><b>${esc(f.name)}</b><small class="block muted">${own ? `${esc(f.brand || "")}${f.barcode ? ` · ${esc(f.barcode)}` : ""}${f.cat ? ` · ${esc(f.cat)}` : ""}` : `Base integrada · ${esc(f.cat)}`}</small></td>
-      <td>${Math.round(f.kcal)}</td><td>${f.p}</td><td>${f.c}</td><td>${f.f}</td><td class="small muted">${(f.portions || []).map((p) => `${esc(p.n)} ${p.g} g`).join(", ") || "—"}</td>
-      <td class="actions">${own ? `<button class="icon-btn sm" data-ed="${f.id}" title="Editar">${icon("edit")}</button><button class="icon-btn sm danger" data-del="${f.id}" title="Eliminar">${icon("trash")}</button>` : `<button class="icon-btn sm" data-cp="${esc(f.id)}" title="Crear mi versión">${icon("copy")}</button>`}</td></tr>`;
+      <td>${Math.round(f.kcal)}</td><td>${esc(f.p)}</td><td>${esc(f.c)}</td><td>${esc(f.f)}</td><td class="small muted">${(f.portions || []).map((p) => `${esc(p.n)} ${esc(p.g)} g`).join(", ") || "—"}</td>
+      <td class="actions">${own ? `<button class="icon-btn sm" data-ed="${esc(f.id)}" title="Editar">${icon("edit")}</button><button class="icon-btn sm danger" data-del="${esc(f.id)}" title="Eliminar">${icon("trash")}</button>` : `<button class="icon-btn sm" data-cp="${esc(f.id)}" title="Crear mi versión">${icon("copy")}</button>`}</td></tr>`;
     rows.innerHTML = mine.map((f) => row(f, true)).join("") + base.map((f) => row(f, false)).join("")
       || `<tr><td colspan="7" class="center muted pad">${q ? "Sin resultados" : "Aún no agregas alimentos propios. Busca para ver la base integrada."}</td></tr>`;
     $$("[data-ed]", rows).forEach((b) => (b.onclick = () => foodDialog(list.find((x) => x.id === b.dataset.ed), reload)));

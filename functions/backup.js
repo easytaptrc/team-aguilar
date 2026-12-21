@@ -64,7 +64,9 @@ async function isAdminReq(req) {
   try {
     const t = await getAuth().verifyIdToken(m[1]);
     if (t.email === ADMIN_EMAIL) return true;
-    return (await getFirestore().doc(`admins/${t.uid}`).get()).exists;
+    // Solo un admin del equipo ACTIVO (un staff desactivado pierde el acceso a los respaldos)
+    const s = await getFirestore().doc(`staff/${t.uid}`).get();
+    return s.exists && s.get("active") === true && s.get("role") === "admin";
   } catch { return false; }
 }
 

@@ -77,6 +77,19 @@ await env.withSecurityRulesDisabled(async (c) => {
   }
   await setDoc(doc(d, "members/TA9001/plan/diet"), { ...diet, updatedAt: Timestamp.now() });
   await setDoc(doc(d, "members/TA9002/plan/diet"), { ...legacy, updatedAt: Timestamp.now() });
+  // Un check enviado hace 5 días (para probar «Programar checks»)
+  await setDoc(doc(d, "members/TA9001"), { lastCheckAt: Timestamp.fromDate(new Date(Date.now() - 5 * 864e5)) }, { merge: true });
+  // Hoy: dos comidas del plan completadas + un alimento fuera del plan (para el contador vinculado)
+  const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const dk = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"][t.getDay()];
+  const tab = diet.tabs.find((x) => x.id === diet.week[dk]);
+  const snap = (m, o) => ({ o: o.id || "", n: o.name, m: m.name, k: o.kcal ?? null, p: o.p ?? null, c: o.c ?? null, f: o.f ?? null, t: tab.id, v: 1, at: Timestamp.now() });
+  const opts = tab.meals.slice(0, 2).map((m, i) => { m.options.forEach((o, j) => (o.id ||= `${m.id}o${j}`)); return [m, m.options.find((o) => o.kcal != null) || m.options[0]]; });
+  await setDoc(doc(d, `members/TA9001/foodlog/${today}`), {
+    date: today, proto: tab.id, pv: 1, mealsTotal: tab.meals.length,
+    sel: Object.fromEntries(opts.map(([m, o]) => [m.id, o.id])), meals: Object.fromEntries(opts.map(([m, o]) => [m.id, snap(m, o)])), done: Object.fromEntries(opts.map(([m]) => [m.id, true])),
+    items: [{ id: "x1", name: "Galletas de avena", meal: "extra", qty: 2, unit: "pieza", grams: 60, kcal: 300, p: 5, c: 40, f: 13, ref: "" }],
+  });
 });
 await env.cleanup();
 console.log("Listo. Coach uid:", coachUid, "· atletas:", a1, a2);

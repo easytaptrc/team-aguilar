@@ -7,7 +7,7 @@
 import { db, doc, getDoc, getDocs, setDoc, onSnapshot, collection, query, where, serverTimestamp, deleteField } from "./firebase.js";
 import { $, $$, esc, icon, toast, confirmDialog, modal, ymd, parseYmd, fmtDate, gymNow, DAYS, MONTHS, toDate } from "./ui.js";
 import { DAYS_ORDER, DAY_LABEL, DAY_SHORT, DIET_TYPES, normalizeDiet, normalizeRoutine, dayKeyOf } from "./plan-model.js";
-import { daySummary, plannedOption, mealDone, completionRecord, groceryList, groceryText, dietTabForDay, fmtNum, macroText, optionById, sumValues } from "./nutri-model.js";
+import { daySummary, extraTotal, plannedOption, mealDone, completionRecord, groceryList, groceryText, dietTabForDay, fmtNum, macroText, optionById, sumValues } from "./nutri-model.js";
 import { mealCardHTML, dashboardHTML, macroChipsHTML } from "./nutri-view.js";
 import { hydratePhotos } from "./meal-photos.js";
 
@@ -127,6 +127,9 @@ export async function mountNutrition(el, S, back, arg, { exportBtns = "", pdfBox
     const log = browse ? null : st.log, meals = tab.meals;
     if (!st.open.size && !st._opened) { const next = meals.find((m, i) => !mealDone(log, m, i)); if (next) st.open.add(next.id); }
     const s = daySummary(meals, log, tab.target);
+    // Lo registrado fuera del plan se suma a lo registrado del día (impacto real sobre las metas)
+    const extra = browse ? null : extraTotal(log?.items);
+    if (extra?.kcal || extra?.p || extra?.c || extra?.f) { s.extra = extra; s.logged = { ...s.logged, ...Object.fromEntries(["kcal", "p", "c", "f"].map((k) => [k, Math.round(((s.logged[k] || 0) + extra[k]) * 10) / 10])) }; }
     const typeLabel = tab.type !== "custom" && DIET_TYPES[tab.type] !== tab.name ? DIET_TYPES[tab.type] : "";
     box.innerHTML = `${browse ? `<div class="nu-browse">${icon("eye")}<span class="grow">Estás consultando <b>${esc(tab.name)}</b>. No cambia tu registro de ${esc(dayLabel(st.date).toLowerCase())}.</span><button type="button" class="btn btn-ghost sm" data-mine>Volver a mi día</button></div>` : ""}
       ${auto && !browse ? `<p class="nu-auto">${icon("dumbbell")} Según tu entrenamiento de este día.</p>` : ""}
@@ -134,7 +137,7 @@ export async function mountNutrition(el, S, back, arg, { exportBtns = "", pdfBox
       ${future && !browse ? `<p class="nu-auto">${icon("calendar")} Día futuro: elige tus opciones con anticipación. Podrás marcarlas como completadas ese día.</p>` : ""}
       <div class="nu-list" data-list>${meals.map((m, i) => cardFor(tab, m, i, log, browse ? "browse" : future ? "plan" : "day")).join("")}</div>
       ${tab.notes.trim() ? `<div class="nu-block card"><b>Indicaciones de tu coach</b><p class="pre">${esc(tab.notes)}</p></div>` : ""}
-      ${!browse && st.date <= todayKey() ? `<a href="#/app/macros/${st.date}" class="card link-card accent">${icon("flame")}<span class="grow"><b>¿Comiste algo fuera del plan?</b><small>Regístralo en el contador de macros</small></span>${icon("chevron")}</a>` : ""}`;
+      ${!browse && st.date <= todayKey() ? `<a href="#/app/macros/${st.date}" class="card link-card accent">${icon("flame")}<span class="grow"><b>¿Comiste algo fuera del plan?</b><small>${s.extra?.kcal ? `Llevas ${s.extra.kcal.toLocaleString("es-MX")} kcal fuera del plan · ya se suman a tu total` : "Regístralo en el contador: se suma a tu total del día"}</small></span>${icon("chevron")}</a>` : ""}`;
     $("[data-mine]", box)?.addEventListener("click", () => { st.browse = null; st.open.clear(); st.shown = {}; drawDay(); });
     bindCards($("[data-list]", box), tab, log, browse);
     hydratePhotos(box);

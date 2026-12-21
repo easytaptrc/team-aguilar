@@ -86,7 +86,7 @@ export function dashboardHTML(s, { dateLabel = "", typeLabel = "", protoName = "
     <div class="nu-trio">
       <div><small>Objetivo</small><b>${s.target.kcal ? v(s.target.kcal) : "—"}</b><span>kcal del coach</span></div>
       <div><small>Planeado</small><b>${s.planned.n ? `${missing(s.planned) ? "≥ " : ""}${v(s.planned.kcal)}` : "—"}</b><span>${s.planned.unplanned ? `${s.planned.unplanned} sin elegir` : "menús elegidos"}</span></div>
-      <div><small>Registrado</small><b>${browse ? "—" : `${missing(s.logged) && s.done ? "≥ " : ""}${v(s.logged.kcal) ?? 0}`}</b><span>${browse ? "no aplica" : "comidas completadas"}</span></div>
+      <div><small>Registrado</small><b>${browse ? "—" : `${missing(s.logged) && s.done ? "≥ " : ""}${v(s.logged.kcal) ?? 0}`}</b><span>${browse ? "no aplica" : s.extra?.kcal ? `incluye ${v(s.extra.kcal)} fuera del plan` : "comidas completadas"}</span></div>
     </div>
     ${browse ? "" : `<div class="nu-bars">${KEYS.map((k) => barHTML(k, s)).join("")}</div>`}
     ${!browse && (s.logged.missing.kcal && s.done) ? `<p class="nu-foot">Algunas comidas no tienen calorías especificadas: el total registrado es «al menos».</p>` : ""}

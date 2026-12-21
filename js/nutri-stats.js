@@ -75,9 +75,9 @@ export async function nutritionStatsTab(c, S, m) {
         <div class="kpi"><small>Comidas completadas</small><b>${pctTxt(s.pct)}</b><span class="muted small">${s.done} de ${s.scheduled} programadas</span>${trend}</div>
         <div class="kpi"><small>En días con registro</small><b>${pctTxt(s.recordedPct)}</b><span class="muted small">${s.recordedDays} de ${s.planDays} días registró algo</span></div>
         <div class="kpi"><small>Días completos</small><b>${s.completeDays}</b><span class="muted small">${s.noRecordDays ? `${s.noRecordDays} día(s) sin registro` : "Registró todos los días"}</span></div>
-        <div class="kpi"><small>Kcal registradas · promedio</small><b>${s.avg ? `${fmtNum(s.avg.kcal)}` : "—"}</b><span class="muted small">${s.avg ? `P ${s.avg.p} g · C ${s.avg.c} g · G ${s.avg.f} g${avgTgt ? ` · meta ${fmtNum(avgTgt)}` : ""}` : "Sin comidas con valores registrados"}</span></div>
+        <div class="kpi"><small>Kcal consumidas · promedio</small><b>${s.avg ? `${fmtNum(s.avg.kcal)}` : "—"}</b><span class="muted small">${s.avg ? `P ${s.avg.p} g · C ${s.avg.c} g · G ${s.avg.f} g${avgTgt ? ` · meta ${fmtNum(avgTgt)}` : ""}${s.avg.extra ? ` · incluye ${fmtNum(s.avg.extra)} fuera del plan` : ""}` : "Sin comidas con valores registrados"}</span></div>
       </div>
-      <p class="tiny muted mt-s">${icon("info", "tiny")} «Sin registro» significa que el atleta no marcó nada ese día; no quiere decir que no comió. Los promedios solo usan comidas con calorías conocidas${s.avg?.partial ? " (algunas comidas no tienen valores)" : ""}.</p>
+      <p class="tiny muted mt-s">${icon("info", "tiny")} «Sin registro» significa que el atleta no marcó nada ese día; no quiere decir que no comió. El promedio suma lo del plan y lo registrado fuera del plan, solo en días con calorías conocidas${s.avg?.partial ? " (algunas comidas no tienen valores)" : ""}.</p>
 
       <section class="card mt ns-chart" data-chart="pct"><header class="row between wrap gap-s"><h3 class="h3">Comidas completadas por día</h3><small class="muted">${esc(fmtDate(from))} – ${esc(fmtDate(to))}</small></header>
         ${pctChart(s.days)}

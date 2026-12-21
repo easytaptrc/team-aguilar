@@ -139,6 +139,8 @@ await t("socio NO extiende su vigencia", assertFails(updateDoc(doc(ana, "members
 await t("socio NO cambia de coach", assertFails(updateDoc(doc(ana, "members/TA1001"), { coachId: "coachBuid" })));
 await t("socio marca su último check", assertSucceeds(updateDoc(doc(ana, "members/TA1001"), { lastCheckAt: serverTimestamp() })));
 await t("ATAQUE: lastCheckAt que no es fecha", assertFails(updateDoc(doc(ana, "members/TA1001"), { lastCheckAt: "mañana" })));
+await t("ATAQUE: socio pone su último check en el futuro (se salta los checks)", assertFails(updateDoc(doc(ana, "members/TA1001"), { lastCheckAt: Timestamp.fromDate(new Date("2099-01-01")) })));
+await t("ATAQUE: socio pone su último check en el pasado", assertFails(updateDoc(doc(ana, "members/TA1001"), { lastCheckAt: Timestamp.fromDate(new Date("2020-01-01")) })));
 await t("ATAQUE XSS: avatar con HTML", assertFails(updateDoc(doc(ana, "members/TA1001"), { avatar: 'x" onerror="alert(1)' })));
 await t("avatar válido", assertSucceeds(updateDoc(doc(ana, "members/TA1001"), { avatar: IMG })));
 await t("coach lee ficha de su cliente", assertSucceeds(getDoc(doc(coachA, "members/TA1001"))));
@@ -156,6 +158,24 @@ await t("ATAQUE: coach cambia coachId de su cliente", assertFails(updateDoc(doc(
 await t("ATAQUE: coach extiende vigencia", assertFails(updateDoc(doc(coachA, "members/TA1001"), { paidUntil: Timestamp.now() })));
 await t("ATAQUE: coach cambia plan/estado", assertFails(updateDoc(doc(coachA, "members/TA1001"), { plan: "Anual", status: "inactivo" })));
 await t("ATAQUE: coach cambia la cuenta (uid)", assertFails(updateDoc(doc(coachA, "members/TA1001"), { uid: null })));
+// Calendario de checks por cliente (fecha del próximo check y frecuencia)
+await t("coach reprograma el próximo check de su cliente", assertSucceeds(updateDoc(doc(coachA, "members/TA1001"), { nextCheckOn: "2026-12-28", nextCheckBase: 0, checkEvery: 14 })));
+await t("coach vuelve a la fecha automática", assertSucceeds(updateDoc(doc(coachA, "members/TA1001"), { nextCheckOn: deleteField(), nextCheckBase: deleteField() })));
+await t("coach deja la frecuencia general", assertSucceeds(updateDoc(doc(coachA, "members/TA1001"), { checkEvery: null })));
+await t("ATAQUE: coach programa checks de cliente ajeno", assertFails(updateDoc(doc(coachA, "members/TA1002"), { nextCheckOn: "2026-12-28", nextCheckBase: 0 })));
+await t("ATAQUE: fecha de check con formato inválido", assertFails(updateDoc(doc(coachA, "members/TA1001"), { nextCheckOn: "28/12/2026", nextCheckBase: 0 })));
+await t("ATAQUE: frecuencia de 0 días", assertFails(updateDoc(doc(coachA, "members/TA1001"), { checkEvery: 0 })));
+await t("ATAQUE: frecuencia de 500 días", assertFails(updateDoc(doc(adminS, "members/TA1001"), { checkEvery: 500 })));
+await t("ATAQUE: base de reprogramación negativa", assertFails(updateDoc(doc(coachA, "members/TA1001"), { nextCheckOn: "2026-12-28", nextCheckBase: -5 })));
+await t("ATAQUE: asistente liga la ficha a la cuenta de otra persona (para borrarla)", assertFails(updateDoc(doc(asis, "members/TA1001"), { uid: "owneruid" })));
+await t("ATAQUE: asistente crea ficha ligada a una cuenta", assertFails(setDoc(doc(asis, "members/TA7777"), { name: "X", uid: "owneruid", status: "activo" })));
+await t("asistente crea ficha sin cuenta", assertSucceeds(setDoc(doc(asis, "members/TA7778"), { name: "X", uid: null, status: "activo" })));
+await t("asistente quita el acceso (uid = null)", assertSucceeds(updateDoc(doc(asis, "members/TA7778"), { uid: null })));
+await t("admin restaura la cuenta ligada (respaldo)", assertSucceeds(updateDoc(doc(adminS, "members/TA7778"), { uid: "algunuid" })));
+await t("ATAQUE: admin del equipo se da acceso antiguo (admins)", assertFails(setDoc(doc(adminS, "admins/adminuid"), { at: 1 })));
+await t("asistente reprograma un check", assertSucceeds(updateDoc(doc(asis, "members/TA1001"), { nextCheckOn: "2026-12-30", nextCheckBase: 0 })));
+await t("ATAQUE: socio se mueve su propio check", assertFails(updateDoc(doc(ana, "members/TA1001"), { nextCheckOn: "2027-03-01", nextCheckBase: 0 })));
+await t("ATAQUE: socio cambia su frecuencia de checks", assertFails(updateDoc(doc(ana, "members/TA1001"), { checkEvery: 60 })));
 await t("coach NO crea socios", assertFails(setDoc(doc(coachA, "members/TA1600"), { name: "X", status: "activo", uid: null })));
 await t("asistente crea socio", assertSucceeds(setDoc(doc(asis, "members/TA1500"), { name: "Nueva", status: "activo", uid: null, coachId: null })));
 await t("asistente renueva vigencia", assertSucceeds(updateDoc(doc(asis, "members/TA1500"), { paidUntil: Timestamp.now(), plan: "Mensual" })));
@@ -275,6 +295,7 @@ await t("socio NO lee avisos del equipo", assertFails(getDoc(doc(ana, "notificat
 await t("socio lee su aviso", assertSucceeds(getDoc(doc(ana, "notifications/N1"))));
 await t("socio lista sus avisos", assertSucceeds(getDocs(query(collection(ana, "notifications"), where("to", "==", "TA1001")))));
 await t("socio marca su aviso como leído", assertSucceeds(updateDoc(doc(ana, "notifications/N1"), { read: true })));
+await t("ATAQUE: sin sesión manda push a todo el equipo", assertFails(addDoc(collection(anon, "notifications"), { to: "admin", title: "x", body: "y" })));
 await t("socio avisa al equipo", assertSucceeds(addDoc(collection(ana, "notifications"), { to: "admin", title: "x", body: "y", type: "team", link: "", read: false, at: serverTimestamp() })));
 await t("ATAQUE: aviso a otro socio", assertFails(addDoc(collection(ana, "notifications"), { to: "TA1002", title: "spam", body: "x" })));
 await t("coach lee bandeja del equipo", assertSucceeds(getDocs(query(collection(coachA, "notifications"), where("to", "==", "admin")))));
@@ -289,6 +310,7 @@ const falso = ctx("falso", "ta1001-999@teamaguilar.app");
 await t("ATAQUE: robar push de TA1001", assertFails(setDoc(doc(falso, "tokens/tX"), { owner: "member:TA1001", at: serverTimestamp() })));
 await t("socio registra su dispositivo", assertSucceeds(setDoc(doc(ana, "tokens/tA"), { owner: "member:TA1001", at: serverTimestamp(), platform: "android" })));
 await t("coach registra su dispositivo", assertSucceeds(setDoc(doc(coachA, "tokens/tC"), { owner: "admin", at: serverTimestamp() })));
+await t("ATAQUE: coach recibe los push de un socio", assertFails(setDoc(doc(coachA, "tokens/tC2"), { owner: "member:TA1002", at: serverTimestamp() })));
 await t("coach NO lee dispositivos", assertFails(getDoc(doc(coachA, "tokens/tA"))));
 
 // ---- DIARIO DE ALIMENTACIÓN / MACROS ----
