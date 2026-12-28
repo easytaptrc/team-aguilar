@@ -31,12 +31,12 @@ export async function render(root) {
     ${cover ? `<div class="hero-photo" style="background-image:url('${esc(cover)}')" aria-hidden="true"></div>` : ""}
     <header class="hero-top">
       <a href="#/" class="hero-brand" aria-label="${esc(CONFIG.gymName)}">
-        ${ownLogo ? `<img src="${esc(CONFIG.logo)}" alt="" class="hero-logo">` : `<img src="assets/tigre.png" alt="" class="hero-mark">`}
+        ${ownLogo ? `<img src="${esc(CONFIG.logo)}" alt="" class="hero-logo">` : `<img src="/assets/tigre.png" alt="" class="hero-mark">`}
         <span>${esc(CONFIG.gymName)}</span></a>
       <div class="hero-tools">${installCTA()}<button class="hero-bell" data-bell aria-label="Notificaciones">${icon("bell")}<i></i></button></div>
     </header>
     <div class="hero-main">
-      <div class="hero-art" aria-hidden="true"><img src="assets/tigre.png" alt="" fetchpriority="high"></div>
+      <div class="hero-art" aria-hidden="true"><img src="/assets/tigre.png" alt="" fetchpriority="high"></div>
       <div class="hero-copy">
         ${CONFIG.slogan ? `<p class="hero-eyebrow">${esc(CONFIG.slogan)}</p>` : ""}
         <h1 class="hero-title">${title}</h1>

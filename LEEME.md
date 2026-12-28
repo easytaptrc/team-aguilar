@@ -57,6 +57,21 @@ pruebas/                Pruebas automáticas de las reglas de seguridad (emulado
 
 Probar local: `npx http-server . -p 5180` y abrir http://localhost:5180
 
+## Una app por puesto (diciembre 2026)
+
+| App | Dirección | Nombre en el celular |
+|---|---|---|
+| Atleta | `/team/` | Team Aguilar |
+| Director | `/director/` | TA Director |
+| Coach | `/coach/` | TA Coach |
+| Asistente | `/asistente/` | TA Asistente |
+
+- Cada una se instala por separado, con su nombre, su ícono y su propia sesión. Los permisos dependen de la cuenta, no de la app por la que se entra.
+- Las páginas de esas carpetas y los `manifest*.json` **se generan**: después de cambiar `index.html` o `js/apps.js` corre `node herramientas/generar-apps.mjs`.
+  Los íconos salen de `herramientas/iconos-apps.ps1`.
+- **Corregir plan y costo** (director y asistente): Cliente → Pagos o Seguimiento → «Corregir plan y costo» cambia plan, vigencia y lo cobrado;
+  el lápiz de cada pago (también en Ingresos) corrige ese pago. Queda anotado quién corrigió y cuánto decía antes.
+
 ## Versión 2 — coaching online (diciembre 2026)
 Diseño completo en `docs/DISENO-v2.md`. Resumen:
 - **Roles:** Director/Admin (todo), Coach (solo sus clientes asignados: programas, progreso, checks), Asistente administrativo
@@ -176,7 +191,7 @@ En iPhone las notificaciones requieren instalar la app en la pantalla de inicio 
 ## Pruebas automáticas
 ```
 firebase emulators:start --only auth,firestore --project ssas-pos
-cd pruebas && npm install && node reglas.test.mjs     (283 pruebas de seguridad)
+cd pruebas && npm install && node reglas.test.mjs     (286 pruebas de seguridad)
 node pruebas/nutricion.test.mjs                        (nutrición 2.0: opciones, registro, súper, adherencia, migración, IA)
 node pruebas/checks.test.mjs                           (calendario de checks: fecha manual, frecuencia, riesgo)
 node pruebas/planes.test.mjs                           (lector de planes, protocolos y semana)

@@ -116,7 +116,7 @@ const SECTIONS = {
       <div class="tiles">${tiles.map(([k, ic, l]) => `<a href="#/app/${k}" class="tile reveal"><span class="tile-ic">${icon(ic)}</span><b>${l}</b></a>`).join("")}</div>
       <div class="reveal mb-s">${wa(S, { label: "WhatsApp a mi coach", cls: "btn btn-ghost w100 lg" })}</div>
       <div class="card reveal" data-prog><div class="row between"><h3 class="h3">Mi progreso</h3><a href="#/app/progreso" class="link small">Ver todo</a></div>${spinner}</div>
-      <div class="banner reveal"><div><b>Come con estrategia</b><b>Entrena con garra</b></div><img src="assets/tigre.png" class="banner-tiger" alt=""></div>`;
+      <div class="banner reveal"><div><b>Come con estrategia</b><b>Entrena con garra</b></div><img src="/assets/tigre.png" class="banner-tiger" alt=""></div>`;
     mountHoyCard($("[data-today]", el), S);
     const prog = await loadProgress(S.id).catch(() => []);
     const box = $("[data-prog]", el); if (!box) return;
@@ -234,7 +234,7 @@ const SECTIONS = {
         <label class="avatar-edit" title="Cambiar foto"><div class="avatar xl">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : esc(String(m.name || "·")[0])}</div>
           <span class="avatar-cam">${icon("camera")}</span><input type="file" accept="image/*" data-av hidden></label>
         <h3>${esc(m.name)}</h3><p class="muted mono">${esc(S.id)}</p>
-        <div class="kv"><span>Servicio</span><b>${esc(m.service || m.plan || "—")}</b></div>
+        <div class="kv"><span>Plan</span><b>${esc(m.plan || m.service || "—")}</b></div>
         <div class="kv"><span>Vigencia</span><b>${m.paidUntil ? fmtDate(m.paidUntil) : "—"}</b></div>
         ${m.coachName ? `<div class="kv"><span>Mi coach</span><b>${esc(m.coachName)}</b></div>` : ""}
         <div class="kv"><span>Próximo check</span><b>${esc(fmtDate(ck.next))}</b></div>
@@ -252,7 +252,7 @@ const SECTIONS = {
         <button class="btn btn-ghost w100" data-pw>${icon("lock")} Cambiar contraseña</button>
         <button class="btn btn-ghost w100 install-only" onclick="installApp()">${icon("download")} Instalar app</button>
         <button class="btn btn-ghost danger w100" data-out>${icon("logout")} Cerrar sesión</button></div>
-      <p class="center small mt reveal"><a class="link" href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a> · <button type="button" class="btn-text danger small" data-del>Eliminar mi cuenta</button></p>`;
+      <p class="center small mt reveal"><a class="link" href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a> · <button type="button" class="btn-text danger small" data-del>Eliminar mi cuenta</button></p>`;
     // Lo único que el socio puede modificar: foto de perfil y datos de contacto
     $("[data-av]", el).onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return;

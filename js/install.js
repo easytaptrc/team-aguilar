@@ -1,6 +1,11 @@
 // Guía para instalar la app (PWA) según el dispositivo, con pasos animados
-import { icon, toast } from "./ui.js";
+import { icon, toast, esc, IS_NATIVE } from "./ui.js";
+import { APP } from "./firebase.js";
+import { APPS } from "./apps.js";
 import { isStandalone, notifState, enableNotifications } from "./reminders.js";
+
+// Nombre e ícono de la app que se está instalando (Director, Coach, Asistente o Atleta)
+const ME_APP = APP || APPS.team;
 
 const UA = navigator.userAgent;
 export function platform() {
@@ -26,7 +31,7 @@ const STEPS = {
   ios: { title: "Instalar en iPhone", steps: [
     { ic: ICO.share, t: "Toca el botón Compartir", d: "Es el cuadro con la flecha hacia arriba, en la barra de Safari (abajo al centro, o arriba a la derecha en iPad).", demo: "share" },
     { ic: ICO.addsq, t: "Elige «Agregar a inicio»", d: "Desliza la lista hacia abajo hasta encontrar «Agregar a la pantalla de inicio».", demo: "menu" },
-    { ic: icon("check"), t: "Toca «Agregar»", d: "Arriba a la derecha. El logo de Team Aguilar aparecerá en tu pantalla de inicio.", demo: "add" },
+    { ic: icon("check"), t: "Toca «Agregar»", d: `Arriba a la derecha. «${ME_APP.short}» aparecerá en tu pantalla de inicio.`, demo: "add" },
     { ic: icon("bell"), t: "Abre la app desde el ícono", d: "Ábrela desde tu inicio y activa las notificaciones con la campana. En iPhone solo llegan si la app está instalada.", demo: "home" },
   ] },
   "ios-other": { title: "Abre en Safari", steps: [
@@ -36,8 +41,8 @@ const STEPS = {
   android: { title: "Instalar en Android", steps: [
     { ic: ICO.dots, t: "Toca el menú ⋮ de Chrome", d: "Son los tres puntos arriba a la derecha.", demo: "dots" },
     { ic: ICO.phone, t: "Elige «Instalar app»", d: "También puede decir «Agregar a la pantalla principal».", demo: "menu" },
-    { ic: icon("check"), t: "Confirma «Instalar»", d: "El logo de Team Aguilar aparecerá con tus apps.", demo: "add" },
-    { ic: icon("bell"), t: "Activa las notificaciones", d: "Abre la app y toca la campana para recibir tus recordatorios de cita.", demo: "home" },
+    { ic: icon("check"), t: "Confirma «Instalar»", d: `«${ME_APP.short}» aparecerá con tus apps.`, demo: "add" },
+    { ic: icon("bell"), t: "Activa las notificaciones", d: "Abre la app y toca la campana para recibir tus avisos.", demo: "home" },
   ] },
   desktop: { title: "Instalar en la computadora", steps: [
     { ic: ICO.monitor, t: "Busca el ícono de instalar", d: "En Chrome o Edge aparece a la derecha de la barra de direcciones (un monitor con flecha).", demo: "dots" },
@@ -65,8 +70,8 @@ function demoHTML(kind, plat) {
     share: `${bar}<i class="ig-tap ${isIOS ? "at-share" : "at-dots"}"></i>`,
     dots: `${bar}<i class="ig-tap at-dots"></i>`,
     menu: `${bar}<div class="ig-menu ${isIOS ? "from-bottom" : ""}">${menuItems.map((m, i) => `<div class="${i === target ? "hl" : ""}">${m}</div>`).join("")}</div><i class="ig-tap at-menu ${isIOS ? "from-bottom" : ""}"></i>`,
-    add: `<div class="ig-dialog"><img src="assets/icon-192.png" alt=""><b>Team Aguilar</b><span>${location.host}</span><div class="ig-btns"><em>Cancelar</em><strong>${isIOS ? "Agregar" : "Instalar"}</strong></div></div><i class="ig-tap at-add"></i>`,
-    home: `<div class="ig-home">${"<i></i>".repeat(5)}<div class="ig-app"><img src="assets/icon-192.png" alt=""><small>Team Aguilar</small></div>${"<i></i>".repeat(6)}</div>`,
+    add: `<div class="ig-dialog"><img src="${ME_APP.icon}" alt=""><b>${ME_APP.short}</b><span>${location.host}</span><div class="ig-btns"><em>Cancelar</em><strong>${isIOS ? "Agregar" : "Instalar"}</strong></div></div><i class="ig-tap at-add"></i>`,
+    home: `<div class="ig-home">${"<i></i>".repeat(5)}<div class="ig-app"><img src="${ME_APP.icon}" alt=""><small>${ME_APP.short}</small></div>${"<i></i>".repeat(6)}</div>`,
     copy: `<div class="ig-bar top"><span class="ig-url hl-url">${location.host}</span></div><div class="ig-toast">Enlace copiado ✓</div>`,
   };
   return `<div class="ig-phone"><div class="ig-screen">${screens[kind] || screens.home}</div></div>`;
@@ -80,7 +85,7 @@ export function showInstallGuide({ deferred } = {}) {
   wrap.className = "modal-backdrop install-guide";
   wrap.innerHTML = `<div class="modal ig-modal" role="dialog" aria-modal="true" aria-label="${cfg.title}">
     <button class="modal-x" aria-label="Cerrar">${icon("x")}</button>
-    <div class="ig-head"><img src="assets/icon-192.png" alt=""><div><b>${cfg.title}</b><small>Tarda 10 segundos · gratis · sin tienda de apps</small></div></div>
+    <div class="ig-head"><img src="${ME_APP.icon}" alt=""><div><b>${cfg.title}</b><small>${ME_APP.name} · 10 segundos · gratis · sin tienda de apps</small></div></div>
     ${deferred ? `<button class="btn btn-metal w100 lg" data-native>${icon("download")} Instalar ahora</button><p class="muted small center mt-s">o sigue los pasos:</p>` : ""}
     <div class="ig-stage" data-stage></div>
     <div class="ig-dots">${cfg.steps.map((_, k) => `<button data-go="${k}" aria-label="Paso ${k + 1}"></button>`).join("")}</div>
@@ -115,14 +120,24 @@ export function showInstallGuide({ deferred } = {}) {
   draw();
 }
 
+/** Instala la app de la página actual, o va a la carpeta de la app pedida y ahí muestra los pasos */
+export function startInstall(target = ME_APP) {
+  if (APP?.key !== target.key) {
+    try { sessionStorage.setItem("ta_instalar", "1"); } catch { /* sin almacenamiento: se abre sin la guía */ }
+    location.href = target.path + location.search; return;
+  }
+  showInstallGuide({ deferred: !!window.__deferredInstall });
+}
+/** Botón «Instalar app …» para las pantallas de acceso */
+export const installButton = () => (IS_NATIVE || isStandalone() || !APP ? "" : `<button type="button" class="btn btn-ghost w100 mt reveal" data-install>${icon("download")} Instalar app ${esc(APP.staff ? APP.label : APP.name)}</button>`);
+export const bindInstall = (root, target) => root.querySelectorAll("[data-install]").forEach((b) => (b.onclick = () => startInstall(target)));
+
 /** Botón/aviso de instalación en la portada */
 export function installCTA() {
   if (isStandalone()) return "";
   return `<button class="cover-install" data-install>${icon("download")}<span>Instala la app</span></button>`;
 }
 export function bindInstallCTA(root) {
-  const b = root.querySelector("[data-install]");
-  if (!b) return;
-  b.onclick = () => showInstallGuide({ deferred: !!window.__deferredInstall });
+  bindInstall(root, APPS.team); // la portada es de los atletas
 }
 export { notifState, enableNotifications };

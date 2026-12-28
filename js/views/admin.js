@@ -15,10 +15,15 @@ import {
   comparisonHTML, historyHTML, beforeAfterHTML, profileFactsHTML, progressFormHTML, readProgressForm,
 } from "../metrics.js";
 import { backupSection } from "./backup.js";
+import { APP } from "../firebase.js";
+import { appOfRole, APPS } from "../apps.js";
+import { installButton, bindInstall } from "../install.js";
+import { isStandalone } from "../reminders.js";
 import { coachFoodSection, coachDiarioTab } from "../nutrition-admin.js";
 import { ME, can, loadRole, roleLabel, ROLES } from "../roles.js";
 import { classify, CLIENT_STATUS, statusBadge, riskReasons, nextCheckKey, nextCheckInfo, lastCheckMs, paidUntilKey, todayKey, addDays, daysBetween, checkEvery, automationCfg, AUTOMATION_DEFAULTS } from "../coaching.js";
 import { readSchedule } from "../check-schedule.js";
+import { paymentPatch, planPayment, shiftUntil, readPlan, readAmount } from "../payment-edit.js";
 import { listenTasks, runAutomation, agendaHTML, bindTaskRows, isForToday, isLate, pendientesSection, taskDialog, taskRowHTML, loadDoneTasks, TASK_TYPES } from "../tasks.js";
 import { listenStaff, equipoSection } from "../staff.js";
 import { plantillasSection } from "../templates.js";
@@ -33,7 +38,8 @@ const NAV = [
   ["equipo", "users", "Equipo", "team"], ["respaldos", "archive", "Respaldos", "backups"], ["config", "cog", "Configuración", "config"],
 ];
 const allowed = (k) => { const n = NAV.find((x) => x[0] === k); return !n || !n[3] || can(n[3]); };
-const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, "");
+// Enlace que reciben los clientes: siempre la app del atleta, sin importar desde qué panel se envía
+const appUrl = () => location.origin + APPS.team.path;
 
 export async function render(root, r) {
   if (r.section === "login" || !isAdminUser(auth.currentUser)) return renderLogin(root);
@@ -60,6 +66,7 @@ export async function render(root, r) {
     <aside class="side">
       <div class="side-logo"><img data-logo src="${esc(CONFIG.logo)}" alt=""></div>
       <nav>${nav.map(([k, ic, l]) => `<a href="#/admin/${k}" data-nav="${k}">${icon(ic)}<span>${l}</span><i class="nav-badge" data-nb="${k}" hidden></i></a>`).join("")}</nav>
+      ${isStandalone() ? "" : `<button class="side-out" data-install>${icon("download")}<span>Instalar app ${esc((ME.role === "admin" && APP ? APP : appOfRole(ME.role)).label)}</span></button>`}
       <button class="side-out" data-pw>${icon("lock")}<span>Cambiar contraseña</span></button>
       <button class="side-out" data-out>${icon("logout")}<span>Cerrar sesión</span></button>
     </aside>
@@ -82,6 +89,8 @@ export async function render(root, r) {
   $("[data-scrim]", root).onclick = closeMenu;
   $$("[data-nav]", root).forEach((a) => a.addEventListener("click", closeMenu));
   $("[data-out]", root).onclick = async () => { await signOut(auth); location.hash = "#/"; };
+  // Cada quien instala la de su puesto; el director puede instalar cualquiera desde su enlace
+  bindInstall(root, ME.role === "admin" && APP ? APP : appOfRole(ME.role));
   $("[data-pw]", root).onclick = () => changePasswordDialog();
   $("[data-bell]", root).onclick = () => notifPanel(S.notifs);
 
@@ -152,16 +161,18 @@ function permError(e) { console.error(e); toast(e.code === "permission-denied" ?
 function renderLogin(root) {
   root.innerHTML = `
   <section class="page narrow auth-page">
-    <header class="page-head reveal"><a href="#/" class="icon-btn" aria-label="Volver">${icon("back")}</a><span></span><span></span></header>
+    <header class="page-head reveal">${isStandalone() ? "<span></span>" : `<a href="/" class="icon-btn" aria-label="Volver">${icon("back")}</a>`}<span></span><span></span></header>
     <div class="auth-logo reveal" data-tilt="14"><img data-logo src="${esc(CONFIG.logo)}" alt=""></div>
-    <h1 class="title reveal">Acceso del equipo</h1>
-    <p class="subtitle reveal">Director, coaches y asistentes</p>
+    <h1 class="title reveal">${APP ? `Acceso ${esc(APP.label)}` : "Acceso del equipo"}</h1>
+    <p class="subtitle reveal">Usa el usuario y la contraseña de tu puesto</p>
     <form class="card card-3d form reveal" novalidate>
       <label class="field"><span>Usuario</span><div class="input">${icon("user")}<input name="u" autocomplete="username" autocapitalize="none" placeholder="Usuario" required></div></label>
       <label class="field"><span>Contraseña</span><div class="input">${icon("lock")}<input name="p" type="password" autocomplete="current-password" placeholder="Contraseña" required></div></label>
       <button class="btn btn-metal w100 lg">Entrar ${icon("chevron")}</button>
     </form>
+    ${installButton()}
   </section>`;
+  bindInstall(root);
   const f = $("form", root);
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -173,7 +184,7 @@ function renderLogin(root) {
       location.hash = "#/admin/inicio";
     } catch (err) {
       setBusy(btn, false);
-      toast(err.code === "not-admin" ? "Esta es una cuenta de cliente: entra por «Soy del Team»" : err.code === "auth/operation-not-allowed" ? "Activa Email/Password en Firebase Authentication" : "Usuario o contraseña incorrectos", "err");
+      toast(err.code === "not-admin" ? "Esta es una cuenta de cliente: entra en la app Team Aguilar (/team)" : err.code === "auth/operation-not-allowed" ? "Activa Email/Password en Firebase Authentication" : "Usuario o contraseña incorrectos", "err");
     }
   };
 }
@@ -602,14 +613,10 @@ const SECTIONS = {
         <button class="btn btn-metal" data-add>${icon("plus")} Registrar pago</button></div>
       ${overdue.length ? `<div class="alert alert-warn mt">${icon("money")} ${overdue.length} cliente(s) con pago vencido: ${overdue.slice(0, 6).map((m) => `<a href="#/admin/cliente/${m.id}/pagos">${esc(m.name)}</a>`).join(", ")}${overdue.length > 6 ? "…" : ""}</div>` : ""}
       <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th>Método</th><th class="r">Monto</th><th></th></tr></thead>
-      <tbody>${pays.map((p) => `<tr><td>${fmtDate(p.date)}</td><td>${p.memberId ? `<a href="#/admin/cliente/${p.memberId}">${esc(p.name)}</a>` : esc(p.name)}</td><td>${esc(p.concept)}</td><td>${esc(p.method)}</td><td class="r"><b>${money(p.amount)}</b></td>
-        <td class="actions"><button class="icon-btn sm danger" data-del="${p.id}" aria-label="Eliminar pago">${icon("trash")}</button></td></tr>`).join("") || `<tr><td colspan="6" class="center muted pad">Sin pagos este mes</td></tr>`}</tbody></table></div>`;
+      <tbody>${pays.map((p) => `<tr><td>${fmtDate(p.date)}</td><td>${p.memberId ? `<a href="#/admin/cliente/${p.memberId}">${esc(p.name)}</a>` : esc(p.name)}</td><td>${esc(p.concept)}${editedNote(p)}</td><td>${esc(p.method)}</td><td class="r"><b>${money(p.amount)}</b></td>${payActions(p)}</tr>`).join("") || `<tr><td colspan="6" class="center muted pad">Sin pagos este mes</td></tr>`}</tbody></table></div>`;
     $("[data-m]", el).onchange = (e) => { S.iMonth = e.target.value || ymd().slice(0, 7); SECTIONS.ingresos(el, S).then(() => enhance(el)); };
     $("[data-add]", el).onclick = () => paymentDialog(S, null, () => SECTIONS.ingresos(el, S).then(() => enhance(el)));
-    $$("[data-del]", el).forEach((b) => (b.onclick = async () => {
-      if (!(await confirmDialog("¿Eliminar este pago?", "Eliminar"))) return;
-      await deleteDoc(doc(db, "payments", b.dataset.del)); toast("Pago eliminado"); SECTIONS.ingresos(el, S).then(() => enhance(el));
-    }));
+    bindPayActions(el, pays, () => SECTIONS.ingresos(el, S).then(() => enhance(el)));
   },
 
   async avisos(el, S) {
@@ -671,7 +678,7 @@ const SECTIONS = {
           <label class="field"><span>Eslogan</span><input class="inp" name="slogan" value="${esc(C.slogan)}"></label>
           <label class="field"><span>Frase</span><input class="inp" name="quote" value="${esc(C.quote)}"></label>
           <div class="field"><span>Foto de portada (opcional)</span>
-            <div class="row gap"><img class="cfg-cover" data-cover-prev src="${esc(C.cover || "assets/tigre.png")}" alt=""><div class="stack grow">
+            <div class="row gap"><img class="cfg-cover" data-cover-prev src="${esc(C.cover || "/assets/tigre.png")}" alt=""><div class="stack grow">
               <label class="btn btn-ghost">${icon("camera")} Cambiar portada<input type="file" accept="image/*" data-cover-file hidden></label>
               <button type="button" class="btn btn-text sm" data-cover-reset>Quitar foto (usar fondo de estrellas)</button></div></div></div>
         </div>
@@ -705,9 +712,9 @@ const SECTIONS = {
     const preview = () => { const r = document.documentElement.style; r.setProperty("--bg", f.c_bg.value); r.setProperty("--surface", f.c_surface.value); r.setProperty("--accent", f.c_accent.value); r.setProperty("--text", f.c_text.value); };
     $$("input[type=color]", f).forEach((i) => (i.oninput = preview));
     $("[data-logo-file]", el).onchange = async (e) => { const file = e.target.files[0]; if (!file) return; C.logo = await compressImage(file, 700, 0.9); $("[data-logo-prev]", el).src = C.logo; };
-    $("[data-logo-reset]", el).onclick = () => { C.logo = "assets/logo.jpg"; $("[data-logo-prev]", el).src = C.logo; };
+    $("[data-logo-reset]", el).onclick = () => { C.logo = "/assets/logo.jpg"; $("[data-logo-prev]", el).src = C.logo; };
     $("[data-cover-file]", el).onchange = async (e) => { const file = e.target.files[0]; if (!file) return; C.cover = await compressImage(file, 1600, 0.8); $("[data-cover-prev]", el).src = C.cover; };
-    $("[data-cover-reset]", el).onclick = () => { C.cover = ""; $("[data-cover-prev]", el).src = "assets/tigre.png"; };
+    $("[data-cover-reset]", el).onclick = () => { C.cover = ""; $("[data-cover-prev]", el).src = "/assets/tigre.png"; };
     $("[data-pw]", el).onclick = () => changePasswordDialog();
     f.onsubmit = async (e) => {
       e.preventDefault(); sync();
@@ -927,10 +934,13 @@ const CTABS = {
     const pays = (await getDocs(query(collection(db, "payments"), where("memberId", "==", m.id)))).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.date.localeCompare(a.date));
     const paid = toDate(m.paidUntil);
     c.innerHTML = `<div class="row between wrap gap"><div class="pill-total">${m.plan ? esc(m.plan) : "Sin plan"} · ${paid ? `vigente hasta <b class="${paid < new Date() ? "txt-err" : ""}">${fmtDate(paid)}</b>` : "sin vigencia"}</div>
-      <button class="btn btn-metal" data-add>${icon("plus")} Registrar pago</button></div>
-      <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="r">Monto</th></tr></thead>
-      <tbody>${pays.map((p) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.concept)}</td><td>${esc(p.method)}</td><td class="r"><b>${money(p.amount)}</b></td></tr>`).join("") || `<tr><td colspan="4" class="center muted pad">Sin pagos</td></tr>`}</tbody></table></div>`;
-    $("[data-add]", c).onclick = () => paymentDialog(S, m, () => CTABS.pagos(c, S, S.members.get(m.id) || m).then(() => enhance(c)));
+      <div class="row gap-s wrap"><button class="btn btn-ghost" data-fix>${icon("edit")} Corregir plan y costo</button><button class="btn btn-metal" data-add>${icon("plus")} Registrar pago</button></div></div>
+      <div class="card table-wrap mt reveal"><table class="table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="r">Monto</th><th></th></tr></thead>
+      <tbody>${pays.map((p) => `<tr><td>${fmtDate(p.date)}</td><td>${esc(p.concept)}${editedNote(p)}</td><td>${esc(p.method)}</td><td class="r"><b>${money(p.amount)}</b></td>${payActions(p)}</tr>`).join("") || `<tr><td colspan="5" class="center muted pad">Sin pagos</td></tr>`}</tbody></table></div>`;
+    const reload = () => CTABS.pagos(c, S, S.members.get(m.id) || m).then(() => enhance(c));
+    $("[data-add]", c).onclick = () => paymentDialog(S, m, reload);
+    $("[data-fix]", c).onclick = () => planFixDialog(S, S.members.get(m.id) || m, reload);
+    bindPayActions(c, pays, reload);
   },
 
   checks: async (c, S, m) => (await import("../checks.js")).mountCoachChecks(c, S, m),
@@ -950,6 +960,7 @@ const CTABS = {
           <div class="kv"><span>Último check</span><b>${m.lastCheckAt ? fmtDate(m.lastCheckAt) : "—"}</b></div>
           <div class="kv"><span>Vencimiento</span><b class="${paid && paid < today ? "txt-err" : paid && daysBetween(today, paid) <= a.renewNoticeDays ? "txt-warn" : ""}">${paid ? fmtDate(paid) : "—"}</b></div>
           <div class="kv"><span>Plan</span><b>${esc(m.plan || m.service || "—")}</b></div>
+          ${can("finance") ? `<button type="button" class="btn btn-ghost w100 mt-s" data-fix>${icon("edit")} Corregir plan y costo</button>` : ""}
           <div class="kv"><span>Última vez en la app</span><b>${m.lastSeen ? timeAgo(m.lastSeen) : "—"}</b></div>
           ${m.phone ? `<a class="btn btn-metal w100 mt" target="_blank" rel="noopener" href="${waLink(m.phone, `Hola ${firstName(m)} 👋`)}">${icon("whatsapp")} Escribir por WhatsApp</a>` : ""}</div>
         ${can("assign") ? `<div class="card reveal"><h3 class="h3">Coach asignado</h3>
@@ -963,6 +974,7 @@ const CTABS = {
     </div>`;
     bindTaskRows($("[data-open]", c), open);
     $("[data-ntask]", c).onclick = () => taskDialog(S, { memberId: m.id });
+    $("[data-fix]", c)?.addEventListener("click", () => planFixDialog(S, S.members.get(m.id) || m, () => CTABS.seguimiento(c, S, S.members.get(m.id) || m).then(() => enhance(c))));
     $("[data-sched]", c)?.addEventListener("click", () => checkScheduleDialog(S, m, (fresh) => CTABS.seguimiento(c, S, fresh).then(() => enhance(c))));
     $("[data-coach]", c)?.addEventListener("change", async (e) => {
       const x = coaches.find((y) => y.uid === e.target.value);
@@ -1057,6 +1069,107 @@ function paymentDialog(S, member, onSaved) {
       }
       toast("Pago registrado"); d.close(); onSaved?.();
     } catch (err) { console.error(err); setBusy(btn, false); toast("No se pudo guardar", "err"); }
+  };
+}
+
+/* ---------- Corregir cobros (director y asistente). Lógica en js/payment-edit.js ---------- */
+const editedNote = (p) => (p.editedAt ? `<small class="block muted">Corregido por ${esc(p.editedByName || "el equipo")}${p.prev && Number(p.prev.amount) !== Number(p.amount) ? ` · antes ${money(p.prev.amount)}` : ""}${p.prev?.concept && p.prev.concept !== p.concept ? ` · antes «${esc(p.prev.concept)}»` : ""}</small>` : "");
+const payActions = (p) => `<td class="actions"><button class="icon-btn sm" data-pedit="${esc(p.id)}" aria-label="Corregir pago" title="Corregir pago">${icon("edit")}</button><button class="icon-btn sm danger" data-pdelete="${esc(p.id)}" aria-label="Eliminar pago" title="Eliminar pago">${icon("trash")}</button></td>`;
+function bindPayActions(el, pays, reload) {
+  $$("[data-pedit]", el).forEach((b) => (b.onclick = () => paymentEditDialog(pays.find((p) => p.id === b.dataset.pedit), reload)));
+  $$("[data-pdelete]", el).forEach((b) => (b.onclick = async () => {
+    const p = pays.find((x) => x.id === b.dataset.pdelete);
+    if (!(await confirmDialog(`¿Eliminar el pago de ${money(p.amount)} (${p.concept})?${p.memberId ? " La vigencia del cliente no cambia; si hace falta, corrígela con «Corregir plan y costo»." : ""}`, "Eliminar"))) return;
+    try { await deleteDoc(doc(db, "payments", p.id)); toast("Pago eliminado"); reload(); }
+    catch (err) { console.error(err); toast("No se pudo eliminar", "err"); }
+  }));
+}
+const editStamp = () => ({ editedAt: serverTimestamp(), editedBy: ME.uid, editedByName: ME.name });
+/** Opciones de plan/servicio; conserva el valor actual aunque ya no exista en Configuración */
+const serviceOptions = (cur, extra = []) => {
+  const names = [...new Set([...SERVICES().map((p) => p.name), ...extra, ...(cur ? [cur] : [])])];
+  return names.map((n) => `<option ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
+};
+const saveErr = (err) => { console.error(err); toast(err.code === "permission-denied" ? "Tu rol no puede corregir cobros" : "No se pudo guardar", "err"); };
+
+/** Corrige un pago ya registrado (no toca el plan ni la vigencia del cliente) */
+function paymentEditDialog(p, onSaved) {
+  const methods = [...new Set(["Efectivo", "Transferencia", "Tarjeta", ...(p.method ? [p.method] : [])])];
+  const d = modal(`<h3 class="h3">Corregir pago</h3><p class="muted small">${esc(p.name || "Pago general")} · registrado el ${fmtDate(p.date)} por ${money(p.amount)}</p>
+    <form class="form" novalidate>
+      <label class="field"><span>Concepto</span><select class="inp" name="concept">${serviceOptions(p.concept, ["Otro"])}</select></label>
+      <div class="grid2"><label class="field"><span>Monto</span><input class="inp" type="number" min="0" step="0.01" inputmode="decimal" name="amount" value="${esc(p.amount)}"></label>
+      <label class="field"><span>Método</span><select class="inp" name="method">${methods.map((x) => `<option ${x === p.method ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label></div>
+      <div class="grid2"><label class="field"><span>Fecha</span><input class="inp" type="date" name="date" value="${esc(p.date)}"></label>
+      <label class="field"><span>Nota</span><input class="inp" name="note" maxlength="200" value="${esc(p.note || "")}"></label></div>
+      ${p.memberId ? `<p class="small muted">Solo cambia este pago. Para cambiar también el plan o la vigencia, usa «Corregir plan y costo» en la ficha del cliente.</p>` : ""}
+      <button class="btn btn-metal w100 lg mt">${icon("check")} Guardar cambios</button></form>`);
+  const f = $("form", d.el);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const r = paymentPatch(p, { concept: f.concept.value, amount: f.amount.value, method: f.method.value, date: f.date.value, note: f.note.value });
+    if (r.error) return toast(r.error, "err");
+    if (!Object.keys(r.data).length) return toast("Sin cambios", "info");
+    const btn = $("button.btn-metal", f); setBusy(btn, true, "Guardando…");
+    try { await updateDoc(doc(db, "payments", p.id), { ...r.data, ...editStamp() }); toast("Pago corregido"); d.close(); onSaved?.(); }
+    catch (err) { setBusy(btn, false); saveErr(err); }
+  };
+}
+
+/** Corrige juntos el plan, la vigencia y el costo del último pago de ese plan */
+async function planFixDialog(S, m, onSaved) {
+  let pays;
+  try { pays = (await getDocs(query(collection(db, "payments"), where("memberId", "==", m.id)))).docs.map((x) => ({ id: x.id, ...x.data() })); }
+  catch (err) { return saveErr(err); }
+  const cur = m.plan || m.service || "", pay = planPayment(pays, cur), until0 = paidUntilKey(m) || "";
+  const svc = (n) => SERVICES().find((x) => x.name === n), days = (n) => Number(svc(n)?.days) || 0;
+  const d = modal(`<h3 class="h3">Corregir plan y costo</h3><p class="muted small">${esc(m.name)} · ${esc(m.id)}</p>
+    <form class="form" novalidate>
+      <label class="field"><span>Plan</span><select class="inp" name="plan"><option value="">Sin plan</option>${serviceOptions(cur)}</select></label>
+      <label class="field"><span>Vigente hasta</span><input class="inp" type="date" name="until" value="${until0}"></label>
+      ${pay ? `<label class="field"><span>Costo (pago del ${fmtDate(pay.date)})</span><input class="inp" type="number" min="0" step="0.01" inputmode="decimal" name="amount" value="${esc(pay.amount)}"></label>`
+        : `<p class="small muted">Este cliente no tiene un pago registrado de su plan actual, así que no hay costo que corregir. Regístralo con «Registrar pago».</p>`}
+      <p class="small muted" data-hint aria-live="polite"></p>
+      ${m.uid ? `<label class="check"><input type="checkbox" name="tell"><span></span>Avisar al cliente del cambio</label>` : ""}
+      <button class="btn btn-metal w100 lg mt">${icon("check")} Guardar cambios</button></form>`);
+  const f = $("form", d.el), hint = $("[data-hint]", d.el);
+  let untilTouched = false, amountTouched = false;
+  f.until.addEventListener("input", () => { untilTouched = true; });
+  f.amount?.addEventListener("input", () => { amountTouched = true; });
+  // Al elegir otro plan se proponen su precio y su vigencia; lo que la persona ya escribió no se toca
+  f.plan.onchange = () => {
+    const n = f.plan.value, same = n === cur, notes = [];
+    if (!untilTouched) { f.until.value = same ? until0 : shiftUntil(until0, days(cur), days(n)); if (f.until.value !== until0) notes.push(`vigencia: ${fmtDate(until0)} → ${fmtDate(f.until.value)}`); }
+    if (f.amount && !amountTouched) { f.amount.value = same ? pay.amount : svc(n)?.price || pay.amount; if (Number(f.amount.value) !== Number(pay.amount)) notes.push(`costo: ${money(pay.amount)} → ${money(f.amount.value)}`); }
+    hint.textContent = notes.length ? `Se ajustó según el plan (${notes.join(" · ")}). Puedes cambiarlo antes de guardar.` : "";
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const r = readPlan({ plan: f.plan.value, until: f.until.value });
+    if (r.error) return toast(r.error, "err");
+    const mp = {}, planChanged = r.plan !== cur;
+    if (planChanged) { mp.plan = r.plan; mp.service = r.plan; }
+    if ((r.until || "") !== until0) mp.paidUntil = r.until ? Timestamp.fromDate(new Date(parseYmd(r.until).setHours(23, 59, 0, 0))) : null;
+    let pp = {};
+    if (pay) {
+      if (readAmount(f.amount.value) === null) return toast("Escribe un costo válido", "err");
+      const x = paymentPatch(pay, { ...pay, amount: f.amount.value, concept: r.plan || pay.concept });
+      if (x.error) return toast(x.error, "err");
+      pp = x.data;
+    }
+    if (!Object.keys(mp).length && !Object.keys(pp).length) return toast("Sin cambios", "info");
+    const btn = $("button.btn-metal", f); setBusy(btn, true, "Guardando…");
+    try {
+      // Plan y pago se guardan juntos: o cambian los dos o ninguno
+      const b = writeBatch(db);
+      if (Object.keys(mp).length) b.update(doc(db, "members", m.id), mp);
+      if (Object.keys(pp).length) b.update(doc(db, "payments", pay.id), { ...pp, ...editStamp() });
+      await b.commit();
+      S.members.set(m.id, { ...(S.members.get(m.id) || m), ...mp });
+      if (f.tell?.checked && Object.keys(mp).length) notify(m.id, "Tu plan se actualizó", `${r.plan ? `Tu plan es ${r.plan}` : "Tu plan cambió"}${r.until ? `, vigente hasta ${fmtDate(r.until)}` : ""}.`, "pago");
+      toast("Plan y costo corregidos"); d.close(); onSaved?.();
+      runAutomation(S, { force: true }).catch(() => {}); // renovaciones y vencidos según la fecha corregida
+    } catch (err) { setBusy(btn, false); saveErr(err); }
   };
 }
 

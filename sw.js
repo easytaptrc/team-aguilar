@@ -1,12 +1,15 @@
 // Service Worker: caché offline + notificaciones push (FCM)
-const CACHE = "ta-v8";
+const CACHE = "ta-v9";
 const ASSETS = [
-  "./", "index.html", "css/styles.css", "js/app.js", "js/ui.js", "js/firebase.js", "js/metrics.js", "js/docs.js", "js/reminders.js", "js/pdfplan.js", "js/install.js", "js/exercises.js", "js/foods.js", "js/nutrition.js", "js/nutrition-admin.js", "css/nutrition.css", "css/theme.css", "js/stars.js", "js/views/backup.js", "js/views/home.js", "js/views/team.js", "js/views/client.js", "js/views/admin.js", "assets/logo.jpg", "assets/tigre.png", "assets/icon-96.png", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "manifest.json", "js/roles.js", "js/coaching.js", "js/tasks.js", "js/staff.js", "js/templates.js", "js/plan-model.js", "js/plan-parser.js", "js/plan-core.js", "js/plan-editor.js", "js/plan-view.js", "js/text.js", "js/exercise-line.js", "js/plan-days.js", "js/routine-parser.js", "js/plan-import.js", "js/plan-review.js", "css/plans.css", "css/client-v2.css", "js/reports.js", "js/checks.js", "js/foods-admin.js", "css/coach-v2.css", "css/reports.css", "css/nutri.css", "js/nutri-model.js", "js/nutri-view.js", "js/nutri-editor.js", "js/nutri-app.js", "js/nutri-stats.js", "js/nutri-migrate.js", "js/meal-photos.js", "js/check-schedule.js",
+  "./", "index.html", "css/styles.css", "js/app.js", "js/ui.js", "js/firebase.js", "js/metrics.js", "js/docs.js", "js/reminders.js", "js/pdfplan.js", "js/install.js", "js/exercises.js", "js/foods.js", "js/nutrition.js", "js/nutrition-admin.js", "css/nutrition.css", "css/theme.css", "js/stars.js", "js/views/backup.js", "js/views/home.js", "js/views/team.js", "js/views/client.js", "js/views/admin.js", "assets/logo.jpg", "assets/tigre.png", "assets/icon-96.png", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "manifest.json", "js/roles.js", "js/coaching.js", "js/tasks.js", "js/staff.js", "js/templates.js", "js/plan-model.js", "js/plan-parser.js", "js/plan-core.js", "js/plan-editor.js", "js/plan-view.js", "js/text.js", "js/exercise-line.js", "js/plan-days.js", "js/routine-parser.js", "js/plan-import.js", "js/plan-review.js", "css/plans.css", "css/client-v2.css", "js/reports.js", "js/checks.js", "js/foods-admin.js", "css/coach-v2.css", "css/reports.css", "css/nutri.css", "js/nutri-model.js", "js/nutri-view.js", "js/nutri-editor.js", "js/nutri-app.js", "js/nutri-stats.js", "js/nutri-migrate.js", "js/meal-photos.js", "js/check-schedule.js", "js/payment-edit.js", "js/apps.js",
+  // Una página por app instalable (ver js/apps.js)
+  "team/", "director/", "coach/", "asistente/", "manifest-director.json", "manifest-coach.json", "manifest-asistente.json",
+  "assets/apps/director-192.png", "assets/apps/coach-192.png", "assets/apps/asistente-192.png",
 ];
 
 // Cada archivo se guarda por separado: si alguno falta en el servidor, los demás sí quedan disponibles
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ASSETS.map((a) => c.add(a).catch(() => console.warn("SW: no se pudo guardar", a))))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ASSETS.map((a) => c.add(new Request(a, { cache: "reload" })).catch(() => console.warn("SW: no se pudo guardar", a))))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -59,13 +62,19 @@ async function confirmFromNotification(code) {
 
 // Enfoca una ventana de la app y la lleva a la ruta; si no hay (o falla), abre una nueva
 async function openOrFocus(target) {
+  // Cada app (Director, Coach, Asistente, Atleta) vive en su carpeta: se usa la ventana de la app que toca, no la de otra
+  const STAFF = ["director", "coach", "asistente"], folder = (u) => new URL(u).pathname.split("/")[1];
+  const url = new URL(target, self.location.href), isStaff = STAFF.includes(folder(url)) || url.hash.startsWith("#/admin");
+  if (!isStaff && /^#\/(app|team)/.test(url.hash)) url.pathname = "/team/";
   const cs = await self.clients.matchAll({ type: "window" }); // solo ventanas que controla este SW
-  const c = cs[0];
+  const c = cs.find((x) => folder(x.url) === folder(url)) || cs.find((x) => (isStaff ? STAFF.includes(folder(x.url)) : !STAFF.includes(folder(x.url))));
   if (c) {
-    try { const nc = await c.navigate(target); return (nc || c).focus(); }
+    // Un aviso del equipo se abre en el panel que ya está abierto (Director, Coach o Asistente)
+    if (isStaff && STAFF.includes(folder(c.url))) url.pathname = `/${folder(c.url)}/`;
+    try { const nc = await c.navigate(url.href); return (nc || c).focus(); }
     catch { /* sigue abajo */ }
   }
-  return self.clients.openWindow(target);
+  return self.clients.openWindow(url.href);
 }
 
 self.addEventListener("notificationclick", (e) => {

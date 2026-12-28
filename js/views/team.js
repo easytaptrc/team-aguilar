@@ -4,6 +4,8 @@ import {
   memberEmail, serverTimestamp,
 } from "../firebase.js";
 import { browserLocalPersistence, browserSessionPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { installButton, bindInstall } from "../install.js";
+import { isStandalone } from "../reminders.js";
 import { CONFIG, $, esc, icon, toast, setBusy, effectiveStatus, notify, IS_NATIVE } from "../ui.js";
 
 const normId = (s) => String(s || "").trim().toUpperCase().replace(/\s+/g, "");
@@ -13,7 +15,7 @@ export async function render(root, r) {
   const coachWa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent("Hola coach, olvidé mi contraseña del Team. Mi ID es: ")}` : "#";
   root.innerHTML = `
   <section class="page narrow auth-page">
-    <header class="page-head reveal">${IS_NATIVE && !crear ? "<span></span>" : `<a href="${crear ? "#/team" : "#/"}" class="icon-btn" aria-label="Volver">${icon("back")}</a>`}<span></span><span></span></header>
+    <header class="page-head reveal">${(IS_NATIVE || isStandalone()) && !crear ? "<span></span>" : `<a href="${crear ? "#/team" : "/"}" class="icon-btn" aria-label="Volver">${icon("back")}</a>`}<span></span><span></span></header>
     <div class="auth-logo reveal" data-tilt="14"><img data-logo src="${esc(CONFIG.logo)}" alt=""></div>
     <h1 class="title reveal">${crear ? "Crear contraseña" : "Iniciar sesión"}</h1>
     <p class="subtitle reveal">${crear ? "Usa el ID que tu coach te envió por WhatsApp" : "Bienvenido de vuelta al Team"}</p>
@@ -32,9 +34,10 @@ export async function render(root, r) {
       <button class="btn btn-metal w100 lg" type="submit">${crear ? "Crear y entrar" : "Entrar"} ${icon("chevron")}</button>
     </form>
     ${crear ? "" : `<div class="card first-time reveal"><p class="muted">¿Es tu primera vez?</p>
-      <a href="#/team/crear" class="btn btn-ghost w100">Crear contraseña</a></div>`}
+      <a href="#/team/crear" class="btn btn-ghost w100">Crear contraseña</a></div>${installButton()}`}
   </section>`;
 
+  bindInstall(root);
   const form = $("form", root);
   $(".eye", form).onclick = () => { const i = form.pw; i.type = i.type === "password" ? "text" : "password"; if (form.pw2) form.pw2.type = i.type; };
 

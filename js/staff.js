@@ -1,5 +1,6 @@
 // Equipo de trabajo (solo admin): alta de coaches, asistentes y admins; rol; activar/desactivar.
 // La cuenta se crea en una instancia aparte de Firebase para no cerrar la sesión del director.
+import { appOfRole } from "./apps.js";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signOut as signOutOf } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig, db, doc, setDoc, updateDoc, collection, onSnapshot, serverTimestamp, AUTH_DOMAIN, ADMIN_USER, EMULATOR } from "./firebase.js";
@@ -95,8 +96,8 @@ async function createAccount(email, pw) {
 }
 
 function shareStaffDialog({ name, user, pw, phone, role }) {
-  const url = location.origin + location.pathname.replace(/index\.html$/, "") + "coach";
-  const msg = `Hola ${name.split(" ")[0]}, ya tienes acceso al panel de ${CONFIG.gymName} como ${ROLES[role]}.\n\nEntra aquí: ${url}\nUsuario: *${user}*\nContraseña temporal: *${pw}*\n\nCámbiala al entrar (Configuración → Cambiar contraseña).`;
+  const url = location.origin + appOfRole(role).path;
+  const msg = `Hola ${name.split(" ")[0]}, ya tienes acceso al panel de ${CONFIG.gymName} como ${ROLES[role]}.\n\nEntra aquí (puedes instalarla como app en tu celular): ${url}\nUsuario: *${user}*\nContraseña temporal: *${pw}*\n\nCámbiala al entrar (Configuración → Cambiar contraseña).`;
   const d = modal(`<div class="center"><div class="check-burst">${icon("check")}</div><h3 class="h3">Cuenta creada</h3>
     <p class="muted">${esc(name)} · ${esc(ROLES[role])}</p>
     <div class="id-card"><small>Usuario</small><b class="mono">${esc(user)}</b><small class="mt-s">Contraseña temporal</small><b class="mono">${esc(pw)}</b></div>

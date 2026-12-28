@@ -226,8 +226,8 @@ export const EXERCISES = [
 ];
 
 export const exerciseById = (id) => EXERCISES.find((e) => e.id === id);
-export const imgOf = (e) => `assets/ejercicios/${e.id}.webp`;
-export const videoOf = (g) => `assets/ejercicios/grupo-${g}.mp4`;
+export const imgOf = (e) => `/assets/ejercicios/${e.id}.webp`;
+export const videoOf = (g) => `/assets/ejercicios/grupo-${g}.mp4`;
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** Busca el ejercicio que aparece en un renglón de rutina ("Sentadilla 4x8 — 60kg" → sentadilla) */

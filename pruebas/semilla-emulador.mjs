@@ -23,6 +23,9 @@ async function user(email, password) {
 const coachUid = await user("aguilar@teamaguilar.app", PASS.coach);
 const a1 = await user("ta9001-1@teamaguilar.app", PASS.atleta);
 const a2 = await user("ta9002-1@teamaguilar.app", PASS.atleta);
+// Equipo ficticio para probar cada app: usuarios «coach.prueba» y «asistente.prueba» (misma contraseña que el coach)
+const staff = [["coach", "coach.prueba", "Carla Coach"], ["asistente", "asistente.prueba", "Ana Asistente"]];
+for (const s of staff) s.push(await user(`${s[1]}@teamaguilar.app`, PASS.coach));
 
 const ing = (name, qty, unit, state = "") => ({ name, qty, unit, state });
 const opt = (name, kcal, p, c, f, ingredients, extra = {}) => ({ name, kcal, p, c, f, ingredients, ...extra });
@@ -77,6 +80,11 @@ await env.withSecurityRulesDisabled(async (c) => {
   }
   await setDoc(doc(d, "members/TA9001/plan/diet"), { ...diet, updatedAt: Timestamp.now() });
   await setDoc(doc(d, "members/TA9002/plan/diet"), { ...legacy, updatedAt: Timestamp.now() });
+  for (const [role, u, name, uid] of staff) await setDoc(doc(d, `staff/${uid}`), { name, user: u, email: `${u}@teamaguilar.app`, role, phone: "", active: true, createdAt: Timestamp.now() });
+  // Cobro equivocado a propósito (para probar «Corregir plan y costo»): se cobró 1 mes a $900 y era el de 3 meses
+  const wrong = "Plan nutricional (mes)", day = new Date().toISOString().slice(0, 10);
+  await setDoc(doc(d, "members/TA9001"), { plan: wrong, service: wrong }, { merge: true });
+  await setDoc(doc(d, "payments/P9001"), { memberId: "TA9001", name: "Atleta Prueba", concept: wrong, service: wrong, kind: "nueva", coachId: coachUid, amount: 900, method: "Efectivo", date: day, note: "", createdAt: Timestamp.now(), createdBy: coachUid });
   // Un check enviado hace 5 días (para probar «Programar checks»)
   await setDoc(doc(d, "members/TA9001"), { lastCheckAt: Timestamp.fromDate(new Date(Date.now() - 5 * 864e5)) }, { merge: true });
   // Hoy: dos comidas del plan completadas + un alimento fuera del plan (para el contador vinculado)

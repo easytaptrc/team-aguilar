@@ -1,4 +1,5 @@
 // Utilidades de interfaz compartidas
+import { APP } from "./firebase.js";
 import { db, doc, getDoc, addDoc, collection, serverTimestamp, onSnapshot, query, where, updateDoc } from "./firebase.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -10,7 +11,7 @@ export const DEFAULT_CONFIG = {
   gymName: "Team Aguilar",
   slogan: "Nutrición • Entrenamiento • Resultados",
   quote: "Come con estrategia, entrena con garra",
-  logo: "assets/logo.jpg",
+  logo: "/assets/logo.jpg",
   whatsapp: "",
   phone: "",
   address: "",
@@ -44,10 +45,13 @@ export async function loadConfig() {
     if (snap.exists() && !snap.data().services?.length && snap.data().plans?.length) CONFIG.services = structuredClone(snap.data().plans);
   } catch (e) { console.warn("Config por defecto:", e.code || e); }
   CONFIG.plans = CONFIG.services;
+  fixPaths();
   applyTheme();
   return CONFIG;
 }
-export function setConfig(c) { CONFIG = deepMerge(structuredClone(DEFAULT_CONFIG), c); CONFIG.plans = CONFIG.services; applyTheme(); }
+export function setConfig(c) { CONFIG = deepMerge(structuredClone(DEFAULT_CONFIG), c); CONFIG.plans = CONFIG.services; fixPaths(); applyTheme(); }
+// Configuraciones guardadas antes con «assets/…»: la ruta debe servir desde cualquier carpeta (/coach/, /team/…)
+function fixPaths() { for (const k of ["logo", "cover"]) if (/^(\.\/)?assets\//.test(CONFIG[k] || "")) CONFIG[k] = "/" + CONFIG[k].replace(/^\.\//, ""); }
 
 function deepMerge(a, b) {
   for (const k in b) {
@@ -63,7 +67,7 @@ export function applyTheme() {
   r.setProperty("--surface", CONFIG.colors.surface);
   r.setProperty("--accent", CONFIG.colors.accent);
   r.setProperty("--text", CONFIG.colors.text);
-  document.title = CONFIG.gymName;
+  document.title = APP?.staff ? `${CONFIG.gymName} · ${APP.label}` : CONFIG.gymName;
   $$("img[data-logo]").forEach((i) => (i.src = CONFIG.logo));
 }
 
@@ -180,7 +184,7 @@ export async function systemNotify(title, body) {
   // Si el dispositivo recibe push, el service worker ya muestra la notificación del sistema: no se duplica
   let hasPush = false; try { hasPush = !!localStorage.getItem("ta_push_token"); } catch {}
   if (hasPush || document.visibilityState === "visible") return;
-  try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(title, { body, icon: "assets/icon-192.png", badge: "assets/icon-96.png", vibrate: [80, 40, 80] }) : new Notification(title, { body }); }
+  try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(title, { body, icon: APP?.icon || "/assets/icon-192.png", badge: "/assets/icon-96.png", vibrate: [80, 40, 80], data: { link: location.pathname + (APP?.home || "") } }) : new Notification(title, { body }); }
   catch { /* ignore */ }
 }
 

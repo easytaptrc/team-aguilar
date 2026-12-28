@@ -10,6 +10,8 @@ import {
   runTransaction, writeBatch, increment, deleteField, documentId, startAt, endAt,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+import { appOfPath } from "./apps.js";
+
 export const firebaseConfig = {
   apiKey: "AIzaSyDupbsfNZJiyiebo6ImlLAczUYeJER_4Uk",
   authDomain: "ssas-pos.firebaseapp.com",
@@ -28,7 +30,10 @@ export const VAPID_KEY = "";
 export const AUTH_DOMAIN = "teamaguilar.app";
 export const ADMIN_USER = "aguilar";
 
-export const app = initializeApp(firebaseConfig);
+// App instalada que está abierta (Director, Coach, Asistente, Atleta) o null en la portada y en la app nativa
+export const APP = appOfPath(location.pathname);
+// Cada app del equipo guarda su propia sesión: entrar a una no cierra la de otra en el mismo celular
+export const app = APP?.staff ? initializeApp(firebaseConfig, `ta-${APP.key}`) : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 // Caché compartida entre pestañas (el coach puede tener el panel abierto en varias)
 // Pruebas locales: con ?emu=1 en localhost se usan los emuladores de Firebase (nunca en producción)

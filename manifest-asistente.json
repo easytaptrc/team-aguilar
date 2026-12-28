@@ -1,0 +1,45 @@
+{
+  "id": "/asistente/",
+  "name": "Team Aguilar · Asistente",
+  "short_name": "TA Asistente",
+  "description": "Panel del asistente: altas, pagos, vencimientos y pendientes.",
+  "start_url": "/asistente/",
+  "scope": "/asistente/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "es",
+  "categories": [
+    "business",
+    "health"
+  ],
+  "icons": [
+    {
+      "src": "/assets/apps/asistente-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/apps/asistente-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Clientes",
+      "url": "/asistente/#/admin/clientes"
+    },
+    {
+      "name": "Ingresos",
+      "url": "/asistente/#/admin/ingresos"
+    },
+    {
+      "name": "Pendientes",
+      "url": "/asistente/#/admin/pendientes"
+    }
+  ]
+}
