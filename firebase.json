@@ -4,6 +4,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "teamaguilar",
     "public": ".",
     "ignore": [
       "firebase.json",
@@ -16,23 +17,57 @@
       "LEEME.md",
       "*.log",
       "assets/logo-original.png",
-      "respaldo-firebase/**"
+      "respaldo-firebase/**",
+      "functions-cobro/**",
+      "herramientas/**",
+      "docs/**",
+      "CNAME",
+      "firebase-cobro.json"
     ],
     "headers": [
       {
-        "source": "sw.js",
+        "source": "**",
         "headers": [
           {
             "key": "Cache-Control",
             "value": "no-cache"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
           }
         ]
       }
     ]
   },
-  "functions": {
-    "source": "functions"
-  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default"
+    },
+    {
+      "source": "functions-cobro",
+      "codebase": "cobro",
+      "ignore": [
+        "node_modules",
+        ".secret.local",
+        "*.log"
+      ]
+    }
+  ],
   "emulators": {
     "auth": {
       "port": 9311

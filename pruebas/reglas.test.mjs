@@ -108,6 +108,8 @@ await t("coach NO registra pago", assertFails(addDoc(collection(coachA, "payment
 await t("asistente corrige un pago", assertSucceeds(updateDoc(doc(asis, "payments/P1"), { amount: 450, prev: { amount: 500 } })));
 await t("coach NO corrige pagos", assertFails(updateDoc(doc(coachA, "payments/P1"), { amount: 1 })));
 await t("coach NO elimina pagos", assertFails(deleteDoc(doc(coachA, "payments/P1"))));
+await t("director NO lee ni cambia los datos del cobro del sistema", assertFails(getDoc(doc(admin, "cobro/real"))));
+await t("director NO escribe los datos del cobro del sistema", assertFails(setDoc(doc(admin, "cobro/real"), { customerId: "x" })));
 await t("coach NO lee pagos", assertFails(getDocs(collection(coachA, "payments"))));
 await t("staff inactivo NO lee pagos", assertFails(getDocs(collection(inact, "payments"))));
 await t("asistente usa contador de IDs", assertSucceeds(setDoc(doc(asis, "counters/members"), { next: 1005 })));

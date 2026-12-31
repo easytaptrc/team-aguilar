@@ -4,7 +4,7 @@ import { auth, db, doc, getDoc, ADMIN_USER, AUTH_DOMAIN } from "./firebase.js";
 
 export const ROLES = { admin: "Director / Admin", coach: "Coach", asistente: "Asistente administrativo" };
 const PERMS = {
-  admin: ["team", "config", "finance", "reports", "assign", "members.create", "members.delete", "programs", "progress", "checks.review", "tasks.all", "announce", "backups"],
+  admin: ["team", "config", "finance", "reports", "assign", "members.create", "members.delete", "programs", "progress", "checks.review", "tasks.all", "announce", "backups", "billing"],
   coach: ["programs", "progress", "checks.review"],
   asistente: ["finance", "members.create", "tasks.all", "announce"],
 };

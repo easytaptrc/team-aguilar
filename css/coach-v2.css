@@ -57,3 +57,7 @@
 .pc-row .ic { width: 15px; height: 15px; }
 .pc-row.on { color: var(--text); }
 .pc-row.on .ic { color: var(--ok); }
+
+/* Mensualidad del sistema */
+.mens-total { font-size: 34px; font-weight: 700; margin: 10px 0 12px; }
+.mens-total small { font-size: 14px; font-weight: 500; color: var(--muted); }

@@ -35,7 +35,7 @@ const NAV = [
   ["progreso", "chart", "Progreso", "progress"], ["rutinas", "dumbbell", "Planes / Rutinas", "programs"], ["dietas", "apple", "Dietas", "programs"],
   ["plantillas", "copy", "Plantillas", "programs"], ["diarios", "flame", "Diarios de comida", "programs"], ["alimentos", "box", "Alimentos", "programs"],
   ["reportes", "chart", "Reportes", "reports"], ["ingresos", "money", "Ingresos", "finance"], ["avisos", "megaphone", "Avisos", "announce"],
-  ["equipo", "users", "Equipo", "team"], ["respaldos", "archive", "Respaldos", "backups"], ["config", "cog", "Configuración", "config"],
+  ["equipo", "users", "Equipo", "team"], ["respaldos", "archive", "Respaldos", "backups"], ["mensualidad", "receipt", "Mensualidad", "billing"], ["config", "cog", "Configuración", "config"],
 ];
 const allowed = (k) => { const n = NAV.find((x) => x[0] === k); return !n || !n[3] || can(n[3]); };
 // Enlace que reciben los clientes: siempre la app del atleta, sin importar desde qué panel se envía
@@ -121,6 +121,10 @@ export async function render(root, r) {
     const n = list.filter((x) => !x.read).length;
     const b = $(".badge", root); b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
   }));
+  if (can("billing")) {
+    S.onMensualidad = (n) => badge(root, "mensualidad", n);
+    if (r.section !== "mensualidad") import("./mensualidad.js").then((m) => m.mensualidadBadge(S.onMensualidad)).catch(() => {});
+  }
   if ("Notification" in window) {
     if (Notification.permission === "default") Notification.requestPermission().then((p) => p === "granted" && registerPush("admin"));
     else if (Notification.permission === "granted") registerPush("admin");
@@ -129,7 +133,7 @@ export async function render(root, r) {
   async function show(section, arg, soft = false) {
     if (!allowed(section)) { section = "inicio"; history.replaceState(null, "", "#/admin/inicio"); }
     // Estas secciones cargan sus propios datos: tras dibujarse una vez no se redibujan solas
-    if (soft && ["respaldos", "alimentos", "diarios", "reportes", "plantillas", "equipo", "config", "ingresos"].includes(section) && S.drawn === section) return;
+    if (soft && ["mensualidad", "respaldos", "alimentos", "diarios", "reportes", "plantillas", "equipo", "config", "ingresos"].includes(section) && S.drawn === section) return;
     if (soft && (S.editing || document.querySelector(".modal-backdrop") || (document.activeElement && root.contains(document.activeElement) && document.activeElement.matches("input,textarea,select")))) return;
     S.section = section; S.arg = arg;
     if (!soft) { S.sub?.(); S.sub = null; S.editing = false; }
@@ -457,6 +461,7 @@ const waBtn = (m, text, label = "WhatsApp") => (m?.phone ? `<a class="icon-btn s
 
 const SECTIONS = {
   respaldos: (el, S) => backupSection(el, S),
+  mensualidad: async (el, S) => (await import("./mensualidad.js")).mensualidadSection(el, S),
   alimentos: async (el) => (await import("../foods-admin.js")).foodsCatalogSection(el),
   diarios: (el, S) => coachFoodSection(el, S, "diarios"),
   pendientes: (el, S) => pendientesSection(el, S),

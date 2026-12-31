@@ -13,6 +13,7 @@ Thumbs.db
 desktop.ini
 # Variables y llaves (por si algún día se agregan)
 .env
+.secret.local
 .env.*
 *.p12
 *.pem
