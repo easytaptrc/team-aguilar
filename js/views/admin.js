@@ -122,15 +122,41 @@ export async function render(root, r) {
     const b = $(".badge", root); b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
   }));
   if (can("billing")) {
-    S.onMensualidad = (n) => badge(root, "mensualidad", n);
-    if (r.section !== "mensualidad") import("./mensualidad.js").then((m) => m.mensualidadBadge(S.onMensualidad)).catch(() => {});
+    S.onMensualidad = (d) => { badge(root, "mensualidad", d.estado === "activa" ? 0 : 1); S.pausa = d.bloqueado === true; };
   }
+  // Mensualidad del sistema: aviso al entrar y, con el pago vencido, paneles en pausa (la app de los atletas no cambia)
+  const revisarPago = async (entrada) => {
+    S.pagoVisto = Date.now();
+    const m = await import("./mensualidad.js");
+    if (!can("billing")) { if (await m.panelEnPausa() && !S.cerrado) enPausa(); return; }
+    const d = await m.mensualidadEstado();
+    if (!d || S.cerrado) return;
+    S.onMensualidad(d);
+    if (S.pausa) return S.section !== "mensualidad" && show(S.section); // show() lleva a «Mensualidad»
+    // Si ya hay una ventana abierta, espera a que se cierre
+    const avisar = () => { if (S.cerrado || S.section === "mensualidad") return; if (document.querySelector(".modal-backdrop")) return setTimeout(avisar, 1500); S.aviso = m.avisoMensualidad(d); };
+    if (entrada && m.falta(d) && d.ultimoDia) avisar();
+  };
+  const enPausa = () => {
+    S.cerrar(); S.pausa = true;
+    root.innerHTML = `<section class="page narrow auth-page"><h1 class="title">Panel en pausa</h1><p class="subtitle">El acceso del equipo está detenido por el momento. Avisa al director para reactivarlo.</p>
+      <button class="btn btn-metal w100" data-again>Volver a intentar</button><button class="btn btn-ghost w100 mt" data-out>${icon("logout")} Cerrar sesión</button></section>`;
+    $("[data-again]", root).onclick = () => location.reload();
+    $("[data-out]", root).onclick = async () => { await signOut(auth); location.hash = "#/"; };
+  };
+  const alVolver = () => { if (!document.hidden && Date.now() - S.pagoVisto > 6 * 36e5) revisarPago(false).catch(() => {}); };
+  document.addEventListener("visibilitychange", alVolver);
+  S.cerrar = () => { S.cerrado = true; document.removeEventListener("visibilitychange", alVolver); S.unsubs.forEach((u) => u?.()); S.unsubs = []; S.sub?.(); S.sub = null; S.aviso?.close(); };
+  if (r.section === "mensualidad" && can("billing")) S.pagoVisto = Date.now(); // la sección consulta por su cuenta
+  else revisarPago(true).catch(() => {});
   if ("Notification" in window) {
     if (Notification.permission === "default") Notification.requestPermission().then((p) => p === "granted" && registerPush("admin"));
     else if (Notification.permission === "granted") registerPush("admin");
   }
 
   async function show(section, arg, soft = false) {
+    if (S.cerrado) return;
+    if (S.pausa && section !== "mensualidad") { section = "mensualidad"; arg = undefined; history.replaceState(null, "", "#/admin/mensualidad"); }
     if (!allowed(section)) { section = "inicio"; history.replaceState(null, "", "#/admin/inicio"); }
     // Estas secciones cargan sus propios datos: tras dibujarse una vez no se redibujan solas
     if (soft && ["mensualidad", "respaldos", "alimentos", "diarios", "reportes", "plantillas", "equipo", "config", "ingresos"].includes(section) && S.drawn === section) return;
@@ -153,7 +179,7 @@ export async function render(root, r) {
 
   return {
     update: (nr) => show(nr.section, nr.arg),
-    destroy: () => { S.unsubs.forEach((u) => u?.()); S.sub?.(); },
+    destroy: () => S.cerrar(),
   };
 }
 
